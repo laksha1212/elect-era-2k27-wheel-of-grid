@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ELECT-ERA 2K27 — GAME OF WHEEL (Stage Display)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-obsidian: #050307;
+      --bg-iron: #0c0910;
+      --panel-bg: rgba(13, 10, 18, 0.86);
+      --gold-core: #fff3c4;
+      --gold-bright: #f4c15a;
+      --gold-forged: #c99233;
+      --bronze-dark: #5e441c;
+      --ember-orange: #ff6a2b;
+      --ember-red: #b8291e;
+      --electric-blue: #1a75ff;
+      --electric-cyan: #00e5ff;
+      --pure-white: #f7f4eb;
+      --text-dim: rgba(235, 224, 198, 0.78);
+      --online: #22f3a8;
+      --warn: #ffb84d;
+      --danger: #ff4d6d;
+      --intensity: 0;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(244, 193, 90, calc(0.10 + var(--intensity) * 0.24)) 0%, transparent 50%),
+        radial-gradient(circle at 50% 52%, rgba(0, 185, 255, calc(0.06 + var(--intensity) * 0.22)) 0%, transparent 65%),
+        radial-gradient(circle at 18% 84%, rgba(217, 72, 31, calc(0.12 + var(--intensity) * 0.16)) 0%, transparent 44%),
+        radial-gradient(circle at 82% 84%, rgba(26, 117, 255, 0.14) 0%, transparent 44%),
+        linear-gradient(170deg, #040307 0%, #0d0912 52%, #070506 100%);
+      color: var(--pure-white);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .fantasy-title {
+      font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      text-transform: uppercase;
+    }
+
+    .mono-num {
+      font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Fullscreen Atmosphere Canvas: Medieval Castle Silhouette, Fire Embers, Lightning & Transmission Lines */
+    #realmCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 42%, rgba(4, 2, 6, 0.9) 100%);
+    }
+
+    /* Forged Valyrian-Gold & Iron Throne Frame */
+    .throne-frame {
+      position: fixed;
+      inset: 14px;
+      z-index: 2;
+      pointer-events: none;
+      border: 1px solid rgba(201, 146, 51, 0.34);
+      border-radius: 14px;
+      box-shadow: inset 0 0 46px rgba(244, 193, 90, 0.08);
+    }
+
+    .throne-frame::before,
+    .throne-frame::after {
+      content: "";
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      border-color: var(--gold-bright);
+      border-style: solid;
+    }
+
+    .throne-frame::before {
+      top: -1px;
+      left: -1px;
+      border-width: 2.5px 0 0 2.5px;
+      border-top-left-radius: 14px;
+    }
+
+    .throne-frame::after {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 2.5px 2.5px 0;
+      border-bottom-right-radius: 14px;
+    }
+
+    /* Pre-show Audio/Fullscreen Arm Controls (fades quietly once armed) */
+    .stage-arm-bar {
+      position: fixed;
+      top: 22px;
+      right: 26px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .arm-btn {
+      min-height: 34px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 193, 90, 0.65);
+      background: rgba(14, 10, 18, 0.88);
+      color: var(--gold-core);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.25s ease, border-color 0.2s ease;
+    }
+
+    .arm-btn:hover {
+      border-color: var(--electric-cyan);
+    }
+
+    .arm-btn.armed {
+      opacity: 0.35;
+    }
+
+    .arm-btn.armed:hover {
+      opacity: 1;
+    }
+
+    /* =========================================================================
+       MAIN STAGE ARENA
+       ========================================================================= */
+    .stage-shell {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      padding: clamp(18px, 2.5vh, 32px) clamp(22px, 3vw, 44px);
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: clamp(10px, 1.6vh, 18px);
+      transition: opacity 0.55s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.phase-countdown .stage-shell,
+    body.phase-video .stage-shell,
+    body.phase-final .stage-shell {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.97);
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: clamp(8px, 1.2vh, 14px);
+      border-bottom: 1px solid rgba(201, 146, 51, 0.4);
+    }
+
+    .brand-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: clamp(1.5rem, 2.8vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      color: var(--gold-core);
+      text-shadow:
+        0 0 18px rgba(244, 193, 90, 0.72),
+        0 0 40px rgba(217, 72, 31, 0.45);
+    }
+
+    .brand-sub {
+      font-size: clamp(0.68rem, 1vw, 0.94rem);
+      font-weight: 700;
+      letter-spacing: 0.26em;
+      color: var(--electric-cyan);
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-right: 210px;
+    }
+
+    .phase-pill {
+      padding: 7px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 193, 90, 0.65);
+      background: rgba(201, 146, 51, 0.16);
+      font-size: clamp(0.68rem, 0.92vw, 0.88rem);
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--gold-core);
+      white-space: nowrap;
+    }
+
+    .phase-pill.active {
+      border-color: var(--electric-cyan);
+      background: rgba(0, 195, 255, 0.18);
+      color: var(--pure-white);
+      box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
+    }
+
+    .ws-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 10px var(--warn);
+    }
+
+    .ws-dot.online {
+      background: var(--online);
+      box-shadow: 0 0 12px var(--online);
+    }
+
+    .ws-dot.offline {
+      background: var(--danger);
+      box-shadow: 0 0 12px var(--danger);
+    }
+
+    /* 3-Column Layout: Left Houses & Meters | Giant Golden Wheel + QR | Right Houses & Meters */
+    .arena-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.88fr) minmax(340px, 1.32fr) minmax(260px, 0.88fr);
+      gap: clamp(14px, 2vw, 26px);
+      align-items: stretch;
+      min-height: 0;
+    }
+
+    .telemetry-col {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(10px, 1.5vh, 18px);
+      min-height: 0;
+    }
+
+    .panel {
+      position: relative;
+      border-radius: 16px;
+      background: linear-gradient(165deg, rgba(16, 12, 22, 0.9), rgba(7, 5, 11, 0.94));
+      border: 1px solid rgba(201, 146, 51, calc(0.35 + var(--intensity) * 0.45));
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.72),
+        inset 0 0 30px rgba(244, 193, 90, calc(0.05 + var(--intensity) * 0.16));
+      backdrop-filter: blur(8px);
+      padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.7vw, 22px);
+      overflow: hidden;
+    }
+
+    .panel::before,
+    .panel::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-color: var(--gold-bright);
+      border-style: solid;
+      pointer-events: none;
+    }
+
+    .panel::before {
+      top: 0;
+      left: 0;
+      border-width: 2px 0 0 2px;
+      border-top-left-radius: 16px;
+    }
+
+    .panel::after {
+      bottom: 0;
+      right: 0;
+      border-width: 0 2px 2px 0;
+      border-bottom-right-radius: 16px;
+    }
+
+    .panel-label {
+      font-size: clamp(0.66rem, 0.88vw, 0.84rem);
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+    }
+
+    .big-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .big-num {
+      font-size: clamp(2.2rem, 4.1vw, 3.9rem);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--gold-core);
+      text-shadow:
+        0 0 18px rgba(244, 193, 90, 0.78),
+        0 0 34px rgba(255, 106, 43, 0.42);
+    }
+
+    .big-num.cyan {
+      color: var(--pure-white);
+      text-shadow: 0 0 20px rgba(0, 229, 255, 0.82);
+    }
+
+    .big-unit {
+      font-size: clamp(0.95rem, 1.4vw, 1.35rem);
+      font-weight: 700;
+      color: var(--electric-cyan);
+    }
+
+    .meter-track {
+      margin-top: 10px;
+      width: 100%;
+      height: clamp(14px, 2.2vh, 22px);
+      border-radius: 999px;
+      background: rgba(4, 3, 8, 0.96);
+      border: 1px solid rgba(201, 146, 51, 0.48);
+      padding: 3px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #b8291e 0%, #f4c15a 45%, #00e5ff 82%, #fff3c4 100%);
+      box-shadow: 0 0 18px rgba(244, 193, 90, 0.85);
+      transition: width 0.1s linear;
+    }
+
+    .meter-ticks {
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+    }
+
+    /* Fantasy House Guardians Cards (Symbolic Generator Guides — Peripheral, Never Overlap QR) */
+    .houses-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .guardian-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(10, 7, 15, 0.82);
+      border: 1px solid rgba(201, 146, 51, 0.3);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .guardian-card.lit {
+      border-color: rgba(0, 229, 255, 0.65);
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.16);
+    }
+
+    .guardian-crest {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+    }
+
+    .guardian-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .guardian-name {
+      font-size: clamp(0.76rem, 0.95vw, 0.92rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--gold-core);
+    }
+
+    .guardian-role {
+      font-size: clamp(0.65rem, 0.78vw, 0.76rem);
+      color: var(--electric-cyan);
+      letter-spacing: 0.04em;
+    }
+
+    .scope-panel {
+      height: clamp(105px, 15vh, 145px);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .scope-wrap {
+      flex: 1;
+      min-height: 0;
+      border-radius: 10px;
+      background: rgba(4, 3, 8, 0.94);
+      border: 1px solid rgba(201, 146, 51, 0.28);
+      overflow: hidden;
+    }
+
+    #scopeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Centerpiece: Giant Rotating Golden Wheel of Power + Scannable QR */
+    .wheel-center-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    #wheelCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .qr-portal {
+      position: relative;
+      z-index: 2;
+      width: min(42vh, 30vw, 370px);
+      aspect-ratio: 1 / 1;
+      padding: clamp(12px, 1.8vh, 18px);
+      border-radius: 22px;
+      background: #ffffff;
+      border: 4px solid var(--gold-bright);
+      box-shadow:
+        0 0 44px rgba(244, 193, 90, 0.58),
+        0 0 96px rgba(217, 72, 31, 0.28),
+        0 22px 60px rgba(0, 0, 0, 0.9);
+      display: grid;
+      place-items: center;
+    }
+
+    .qr-portal img {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .qr-error-msg {
+      padding: 16px;
+      text-align: center;
+      color: #7c1822;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .stage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .scan-cta {
+      font-size: clamp(0.92rem, 1.45vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--gold-core);
+      text-shadow: 0 0 14px rgba(244, 193, 90, 0.72);
+    }
+
+    .url-pill {
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(14, 10, 18, 0.92);
+      border: 1px solid rgba(0, 229, 255, 0.48);
+      font-size: clamp(0.74rem, 0.98vw, 0.94rem);
+      font-weight: 700;
+      color: var(--electric-cyan);
+    }
+
+    .url-pill.warn {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    /* =========================================================================
+       COUNTDOWN OVERLAY (50.0 Hz LOCKED -> 10..1)
+       ========================================================================= */
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      background:
+        radial-gradient(circle at center, rgba(244, 193, 90, 0.28) 0%, rgba(184, 41, 30, 0.16) 36%, rgba(5, 3, 7, 0.96) 76%);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04);
+      transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.phase-countdown .countdown-overlay {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    #countdownCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .cd-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(10px, 2vh, 22px);
+    }
+
+    .cd-badge {
+      padding: 8px 26px;
+      border-radius: 999px;
+      border: 1.5px solid var(--gold-bright);
+      background: rgba(244, 193, 90, 0.18);
+      color: var(--gold-core);
+      font-size: clamp(0.85rem, 1.35vw, 1.2rem);
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      box-shadow: 0 0 30px rgba(244, 193, 90, 0.6);
+    }
+
+    .cd-headline {
+      font-size: clamp(2rem, 4.5vw, 4.4rem);
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      color: var(--pure-white);
+      text-shadow:
+        0 0 24px rgba(244, 193, 90, 0.9),
+        0 0 54px rgba(0, 229, 255, 0.72);
+    }
+
+    .cd-number-ring {
+      width: min(44vh, 44vw, 340px);
+      height: min(44vh, 44vw, 340px);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle, rgba(244, 193, 90, 0.24), rgba(10, 7, 15, 0.9) 72%);
+      border: 3px solid var(--gold-bright);
+      box-shadow:
+        0 0 54px rgba(244, 193, 90, 0.72),
+        0 0 96px rgba(217, 72, 31, 0.42),
+        inset 0 0 40px rgba(255, 243, 196, 0.28);
+    }
+
+    .cd-number {
+      font-size: clamp(6rem, 16vh, 11.5rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--gold-core);
+      text-shadow:
+        0 0 26px rgba(244, 193, 90, 0.95),
+        0 0 64px rgba(0, 229, 255, 0.75);
+    }
+
+    .cd-number.pulse {
+      animation: cdTick 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    @keyframes cdTick {
+      0% { transform: scale(1.26); }
+      100% { transform: scale(1); }
+    }
+
+    .cd-metrics {
+      font-size: clamp(0.95rem, 1.5vw, 1.4rem);
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--electric-cyan);
+    }
+
+    /* =========================================================================
+       FULL-SCREEN VIDEO PLAYBACK STAGE
+       ========================================================================= */
+    .video-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    body.phase-video .video-stage {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #revealVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000000;
+      display: block;
+    }
+
+    .blank-video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px;
+      text-align: center;
+      background: #000000;
+    }
+
+    .blank-video-placeholder[hidden] {
+      display: none;
+    }
+
+    .blank-video-title {
+      font-size: clamp(1.1rem, 2vw, 1.6rem);
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--gold-bright);
+    }
+
+    .blank-video-sub {
+      font-size: clamp(0.82rem, 1.2vw, 1rem);
+      color: rgba(244, 251, 255, 0.65);
+    }
+
+    .video-unmute-wrap {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 45;
+    }
+
+    /* =========================================================================
+       FINAL ELECT-ERA 2K27 LOGO SCREEN
+       ========================================================================= */
+    .final-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4vh 4vw;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 46%, rgba(244, 193, 90, 0.26) 0%, rgba(18, 12, 22, 0.96) 55%, #040307 100%);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.95);
+      transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.phase-final .final-screen {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    #finalCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .final-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(14px, 2.2vh, 24px);
+      max-width: 1200px;
+    }
+
+    .final-kicker {
+      padding: 8px 28px;
+      border-radius: 999px;
+      border: 1px solid var(--gold-bright);
+      background: rgba(244, 193, 90, 0.16);
+      font-size: clamp(0.76rem, 1.15vw, 1.05rem);
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      color: var(--gold-core);
+      box-shadow: 0 0 28px rgba(244, 193, 90, 0.45);
+    }
+
+    .logo-frame {
+      width: min(60vw, 46vh, 450px);
+      aspect-ratio: 16 / 9;
+      min-height: 195px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: radial-gradient(circle, rgba(244, 193, 90, 0.18) 0%, rgba(10, 7, 15, 0.92) 76%);
+      border: 1.5px solid rgba(244, 193, 90, 0.85);
+      box-shadow:
+        0 0 64px rgba(244, 193, 90, 0.48),
+        0 0 90px rgba(0, 229, 255, 0.22),
+        inset 0 0 38px rgba(244, 193, 90, 0.22);
+    }
+
+    .logo-frame img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .final-emblem svg {
+      width: clamp(115px, 19vh, 180px);
+      height: clamp(115px, 19vh, 180px);
+      filter: drop-shadow(0 0 24px rgba(244, 193, 90, 0.92));
+    }
+
+    .final-title {
+      font-size: clamp(3rem, 7.6vw, 7rem);
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      line-height: 1;
+      color: var(--gold-core);
+      text-shadow:
+        0 0 24px rgba(244, 193, 90, 0.95),
+        0 0 60px rgba(255, 106, 43, 0.55);
+    }
+
+    .final-horizon {
+      width: min(56vw, 620px);
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--electric-cyan), var(--gold-core), var(--electric-cyan), transparent);
+      box-shadow: 0 0 18px rgba(244, 193, 90, 0.85);
+    }
+
+    .final-sub {
+      font-size: clamp(0.92rem, 1.55vw, 1.45rem);
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      color: var(--electric-cyan);
+    }
+
+    .final-chips {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .final-chip {
+      padding: 8px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 193, 90, 0.52);
+      background: rgba(12, 8, 18, 0.88);
+      font-size: clamp(0.78rem, 1.05vw, 0.98rem);
+      font-weight: 700;
+      color: var(--pure-white);
+    }
+  </style>
+</head>
+<body class="phase-qr">
+  <canvas id="realmCanvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="throne-frame" aria-hidden="true"></div>
+
+  <div class="stage-arm-bar">
+    <button type="button" class="arm-btn" id="armBtn">Arm Orchestral Audio &amp; Fullscreen</button>
+    <button type="button" class="arm-btn" id="muteBgBtn" hidden>Mute Score</button>
+  </div>
+
+  <!-- =========================================================================
+       MAIN STAGE SCREEN: GAME OF WHEEL x EEE
+       ========================================================================= -->
+  <div class="stage-shell">
+    <header class="stage-header">
+      <div class="brand-stack">
+        <h1 class="brand-title fantasy-title">ELECT-ERA 2K27 &middot; GAME OF WHEEL</h1>
+        <div class="brand-sub fantasy-title">House of Power &amp; The Eternal Wheel · Dept. of EEE</div>
+      </div>
+      <div class="header-status">
+        <div class="phase-pill fantasy-title" id="phasePill">SUMMONING GENERATORS</div>
+        <div class="ws-dot" id="wsDot" title="WebSocket Status"></div>
+      </div>
+    </header>
+
+    <main class="arena-grid">
+      <!-- Left Column: Frequency + Sync Progress + Houses of the Grid -->
+      <section class="telemetry-col" aria-label="Grid Frequency and Synchronization">
+        <div class="panel">
+          <div class="panel-label">Grid Frequency</div>
+          <div class="big-readout">
+            <span class="big-num mono-num" id="freqValue">0.0</span>
+            <span class="big-unit">Hz</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="freqBar"></div>
+          </div>
+          <div class="meter-ticks mono-num">
+            <span>0 Hz</span>
+            <span>25 Hz</span>
+            <span>50 Hz LOCK</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-label">Synchronization Progress</div>
+          <div class="big-readout">
+            <span class="big-num cyan mono-num" id="syncPct">0</span>
+            <span class="big-unit">%</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="syncBar"></div>
+          </div>
+        </div>
+
+        <div class="panel houses-panel">
+          <div class="panel-label">Wardens of the Grid</div>
+          <div class="guardian-card" id="guardianStorm">
+            <!-- Lady Voltarya: Storm-Weaver Silhouette Crest -->
+            <svg class="guardian-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="29" fill="#0b162c" stroke="#00e5ff" stroke-width="2"/>
+              <path d="M20 48c2-9 6-14 12-14s10 5 12 14" fill="#1a75ff" opacity="0.7"/>
+              <circle cx="32" cy="24" r="7" fill="#fff3c4"/>
+              <path d="M22 20l4-7 6 4 6-4 4 7" stroke="#f4c15a" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M47 13l-6 11h5l-4 10" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="guardian-info">
+              <span class="guardian-name fantasy-title">Lady Voltarya</span>
+              <span class="guardian-role">Storm-Weaver · Turbine Conduit</span>
+            </div>
+          </div>
+
+          <div class="guardian-card" id="guardianPyre">
+            <!-- Lord Ignis Coil: Ember-Smith Crest -->
+            <svg class="guardian-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="29" fill="#220c09" stroke="#f4c15a" stroke-width="2"/>
+              <path d="M20 48c2-9 6-14 12-14s10 5 12 14" fill="#b8291e" opacity="0.8"/>
+              <path d="M24 25c0-6 4-11 8-13 4 2 8 7 8 13 0 5-3.5 8-8 8s-8-3-8-8z" fill="#ff6a2b"/>
+              <circle cx="32" cy="25" r="4" fill="#fff3c4"/>
+            </svg>
+            <div class="guardian-info">
+              <span class="guardian-name fantasy-title">Lord Ignis Coil</span>
+              <span class="guardian-role">Ember-Smith · Thermal Core</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Centerpiece: Giant Rotating Golden Wheel of Power + Scannable QR -->
+      <section class="wheel-center-stage" aria-label="Scan QR to Connect Virtual Generator">
+        <canvas id="wheelCanvas" aria-hidden="true"></canvas>
+        <div class="qr-portal" id="qrPortal">
+          <img id="qrImg" alt="Scan QR code to enter the Game of Wheel and connect your virtual generator">
+          <div class="qr-error-msg" id="qrErrorMsg" hidden></div>
+        </div>
+      </section>
+
+      <!-- Right Column: Connected & Active Generators + Voltage + Wardens + Oscilloscope -->
+      <section class="telemetry-col" aria-label="Connected Generators and Grid Voltage">
+        <div class="panel">
+          <div class="panel-label">Connected Generators</div>
+          <div class="big-readout">
+            <span class="big-num cyan mono-num" id="genCount">0</span>
+            <span class="big-unit">SCANNED</span>
+          </div>
+          <div class="panel-label" style="margin-top: 10px;">Active Generators</div>
+          <div class="big-readout">
+            <span class="big-num mono-num" id="activeGenCount">0</span>
+            <span class="big-unit">TAPPED</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-label">Grid Voltage</div>
+          <div class="big-readout">
+            <span class="big-num mono-num" id="voltValue">0</span>
+            <span class="big-unit">V</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="voltBar"></div>
+          </div>
+          <div class="meter-ticks mono-num">
+            <span>0 V</span>
+            <span>5.5 kV</span>
+            <span>11,000 V</span>
+          </div>
+        </div>
+
+        <div class="panel houses-panel">
+          <div class="guardian-card" id="guardianIron">
+            <!-- Ser Tesla of the Spire: Iron-Grid Sentinel -->
+            <svg class="guardian-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <circle cx="32" cy="32" r="29" fill="#12141c" stroke="#c99233" stroke-width="2"/>
+              <path d="M22 48l10-32 10 32" stroke="#f4c15a" stroke-width="2.2"/>
+              <path d="M24 38h16M26 30h12M28 22h8" stroke="#00e5ff" stroke-width="1.8"/>
+            </svg>
+            <div class="guardian-info">
+              <span class="guardian-name fantasy-title">Ser Tesla</span>
+              <span class="guardian-role">Iron-Grid Warden · 11 kV Spire</span>
+            </div>
+          </div>
+
+          <div class="scope-panel">
+            <div class="panel-label" style="margin-bottom: 4px;">3-Phase Arcane Harmonics</div>
+            <div class="scope-wrap">
+              <canvas id="scopeCanvas" aria-hidden="true"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="stage-footer">
+      <div class="scan-cta fantasy-title">Scan the Seal to Forge Your Generator &amp; Awaken the Wheel</div>
+      <div class="url-pill mono-num" id="qrUrlPill">Resolving Public HTTPS URL...</div>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       AUTOMATIC 10-SECOND COUNTDOWN OVERLAY (50.0 Hz LOCKED)
+       ========================================================================= -->
+  <section class="countdown-overlay" id="countdownOverlay" aria-live="assertive">
+    <canvas id="countdownCanvas" aria-hidden="true"></canvas>
+    <div class="cd-content">
+      <div class="cd-badge fantasy-title">● 50.0 Hz · 11,000 V · 100% LOCKED ●</div>
+      <h2 class="cd-headline fantasy-title">GRID SUCCESSFULLY SYNCHRONIZED</h2>
+      <div class="cd-number-ring">
+        <div class="cd-number mono-num" id="cdNumber">10</div>
+      </div>
+      <div class="cd-metrics mono-num">THE WHEEL OF POWER IGNITES &mdash; PREPARE FOR REVEAL</div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       AUTOMATIC FULL-SCREEN LAUNCH VIDEO
+       ========================================================================= -->
+  <section class="video-stage" id="videoStage" aria-label="Launch Video">
+    <video id="revealVideo" playsinline preload="none"></video>
+    <div class="blank-video-placeholder" id="blankVideoPlaceholder" hidden>
+      <div class="blank-video-title fantasy-title">Launch Video Stage (Blank Placeholder)</div>
+      <div class="blank-video-sub mono-num">Place your MP4 at public/video/reveal.mp4 &mdash; advancing to final logo...</div>
+    </div>
+    <div class="video-unmute-wrap">
+      <button type="button" class="arm-btn" id="unmuteBtn" hidden>Click to Unmute Video</button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       FINAL ELECT-ERA 2K27 LOGO SCREEN
+       ========================================================================= -->
+  <section class="final-screen" id="finalScreen" aria-live="polite">
+    <canvas id="finalCanvas" aria-hidden="true"></canvas>
+    <div class="final-content">
+      <div class="final-kicker fantasy-title">● Game of Wheel · 50.0 Hz Pattern Locked ●</div>
+      <div class="logo-frame">
+        <div class="final-emblem" id="fallbackEmblem">
+          <svg viewBox="0 0 180 180" fill="none" aria-hidden="true">
+            <circle cx="90" cy="90" r="80" stroke="#c99233" stroke-width="5" stroke-dasharray="14 4"/>
+            <circle cx="90" cy="90" r="68" stroke="#00e5ff" stroke-width="2" stroke-dasharray="8 6"/>
+            <circle cx="90" cy="90" r="54" stroke="#fff3c4" stroke-width="1.5" opacity="0.8"/>
+            <g stroke="#f4c15a" stroke-width="2.4" opacity="0.85">
+              <line x1="90" y1="14" x2="90" y2="34"/>
+              <line x1="148" y1="44" x2="132" y2="57"/>
+              <line x1="162" y1="106" x2="143" y2="102"/>
+              <line x1="122" y1="157" x2="114" y2="139"/>
+              <line x1="58" y1="157" x2="66" y2="139"/>
+              <line x1="18" y1="106" x2="37" y2="102"/>
+              <line x1="32" y1="44" x2="48" y2="57"/>
+            </g>
+            <path d="M99 42L62 96h28l-10 42 38-54H90l9-42z" fill="#fff3c4" stroke="#00e5ff" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <img id="customLogoImg" alt="ELECT-ERA 2K27 Official Logo" hidden>
+      </div>
+      <div class="final-title fantasy-title">ELECT-ERA 2K27</div>
+      <div class="final-horizon" aria-hidden="true"></div>
+      <div class="final-sub fantasy-title">Department of EEE · Game of Wheel</div>
+      <div class="final-chips mono-num">
+        <div class="final-chip">50.0 Hz SYNCHRONIZED</div>
+        <div class="final-chip">11,000 V LOCKED</div>
+        <div class="final-chip"><span id="finalGenCount">0</span> VIRTUAL GENERATORS</div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const MAX_FREQ = 50.0;
+      const MAX_VOLT = 11000;
+
+      const body = document.body;
+      const armBtn = document.getElementById('armBtn');
+      const muteBgBtn = document.getElementById('muteBgBtn');
+      const qrImg = document.getElementById('qrImg');
+      const qrErrorMsg = document.getElementById('qrErrorMsg');
+      const qrUrlPill = document.getElementById('qrUrlPill');
+      const phasePill = document.getElementById('phasePill');
+      const wsDot = document.getElementById('wsDot');
+
+      const freqValue = document.getElementById('freqValue');
+      const freqBar = document.getElementById('freqBar');
+      const syncPct = document.getElementById('syncPct');
+      const syncBar = document.getElementById('syncBar');
+      const genCount = document.getElementById('genCount');
+      const activeGenCount = document.getElementById('activeGenCount');
+      const voltValue = document.getElementById('voltValue');
+      const voltBar = document.getElementById('voltBar');
+
+      const guardianStorm = document.getElementById('guardianStorm');
+      const guardianPyre = document.getElementById('guardianPyre');
+      const guardianIron = document.getElementById('guardianIron');
+
+      const cdNumber = document.getElementById('cdNumber');
+      const videoStage = document.getElementById('videoStage');
+      const revealVideo = document.getElementById('revealVideo');
+      const blankVideoPlaceholder = document.getElementById('blankVideoPlaceholder');
+      const unmuteBtn = document.getElementById('unmuteBtn');
+      const customLogoImg = document.getElementById('customLogoImg');
+      const fallbackEmblem = document.getElementById('fallbackEmblem');
+      const finalGenCount = document.getElementById('finalGenCount');
+
+      const realmCanvas = document.getElementById('realmCanvas');
+      const realmCtx = realmCanvas.getContext('2d');
+      const wheelCanvas = document.getElementById('wheelCanvas');
+      const wheelCtx = wheelCanvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const scopeCtx = scopeCanvas.getContext('2d');
+      const countdownCanvas = document.getElementById('countdownCanvas');
+      const countdownCtx = countdownCanvas.getContext('2d');
+      const finalCanvas = document.getElementById('finalCanvas');
+      const finalCtx = finalCanvas.getContext('2d');
+
+      let ws = null;
+      let reconnectTimer = null;
+      let isFirstConnect = true;
+      let phase = 'QR';
+      let targetFreq = 0.0;
+      let displayFreq = 0.0;
+      let users = 0;
+      let activeUsers = 0;
+      let countdownVal = 10;
+      let wheelAngle = 0;
+      let wavePhase = 0;
+      let finalTime = 0;
+      let lastFrame = performance.now();
+      let mediaInfo = { hasVideo: false, videoUrl: null, hasLogoImage: false, logoUrl: null };
+      let blankTimer = null;
+
+      // =========================================================================
+      // Public HTTPS QR Resolution (Never uses localhost/LAN in production)
+      // =========================================================================
+      async function refreshNetworkInfo() {
+        try {
+          const res = await fetch('/api/info');
+          if (!res.ok) throw new Error('Network info failed');
+          const info = await res.json();
+
+          if (!info.qrOrigin) {
+            qrImg.hidden = true;
+            qrErrorMsg.hidden = false;
+            qrErrorMsg.textContent = info.warning || 'Public HTTPS URL not configured.';
+            qrUrlPill.classList.add('warn');
+            qrUrlPill.textContent = info.warning || 'Deploy to Render or set PUBLIC_URL';
+            return;
+          }
+
+          qrImg.hidden = false;
+          qrErrorMsg.hidden = true;
+          qrImg.src = `/qr.svg?url=${encodeURIComponent(info.qrOrigin)}`;
+
+          if (info.isPublic) {
+            qrUrlPill.classList.remove('warn');
+            qrUrlPill.textContent = info.qrOrigin;
+          } else {
+            qrUrlPill.classList.add('warn');
+            qrUrlPill.textContent = `${info.qrOrigin} (Local Rehearsal — Deploy to Render for Mobile Data)`;
+          }
+          return;
+        } catch (_err) {}
+
+        qrUrlPill.textContent = window.location.origin;
+        qrImg.src = `/qr.svg?url=${encodeURIComponent(window.location.origin)}`;
+      }
+
+      async function refreshMediaInfo() {
+        try {
+          const res = await fetch('/api/media');
+          if (res.ok) {
+            mediaInfo = await res.json();
+            if (mediaInfo.hasLogoImage && mediaInfo.logoUrl) {
+              customLogoImg.src = mediaInfo.logoUrl;
+              customLogoImg.hidden = false;
+              fallbackEmblem.hidden = true;
+            } else {
+              customLogoImg.hidden = true;
+              fallbackEmblem.hidden = false;
+            }
+          }
+        } catch (_err) {}
+        return mediaInfo;
+      }
+
+      refreshNetworkInfo();
+      refreshMediaInfo();
+
+      // =========================================================================
+      // Orchestral-Style Generative Soundscape (Web Audio API, 100% Original)
+      // =========================================================================
+      let audioCtx = null;
+      let audioArmed = false;
+      let scoreMuted = false;
+      let scoreMaster = null;
+      let scorePadFilter = null;
+      let scoreStarted = false;
+
+      function startOrchestralScore() {
+        if (!audioCtx || scoreStarted) return;
+        scoreStarted = true;
+        const now = audioCtx.currentTime;
+
+        scoreMaster = audioCtx.createGain();
+        scoreMaster.gain.setValueAtTime(0.001, now);
+        scoreMaster.gain.linearRampToValueAtTime(scoreMuted ? 0.0 : 0.16, now + 1.5);
+        scoreMaster.connect(audioCtx.destination);
+
+        scorePadFilter = audioCtx.createBiquadFilter();
+        scorePadFilter.type = 'lowpass';
+        scorePadFilter.frequency.setValueAtTime(340, now);
+        scorePadFilter.connect(scoreMaster);
+
+        // Deep D-minor orchestral string/brass fifth chord (D2, A2, D3, F3, A3)
+        const notes = [73.42, 110.0, 146.83, 174.61, 220.0];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const voiceGain = audioCtx.createGain();
+          osc.type = idx < 2 ? 'sawtooth' : 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.detune.setValueAtTime((idx - 2) * 4, now);
+          voiceGain.gain.value = [0.35, 0.25, 0.18, 0.12, 0.10][idx];
+          osc.connect(voiceGain);
+          voiceGain.connect(scorePadFilter);
+          osc.start(now);
+        });
+      }
+
+      function updateScoreIntensity(ratio) {
+        if (!audioCtx || !scorePadFilter || !scoreMaster || scoreMuted || phase === 'VIDEO') return;
+        const targetCutoff = 320 + ratio * 950;
+        scorePadFilter.frequency.setTargetAtTime(targetCutoff, audioCtx.currentTime, 0.15);
+      }
+
+      function setScoreMutedForVideo(mute) {
+        if (!audioCtx || !scoreMaster) return;
+        const target = mute || scoreMuted ? 0.0001 : 0.16;
+        scoreMaster.gain.setTargetAtTime(target, audioCtx.currentTime, 0.25);
+      }
+
+      function armStageInteraction() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          startOrchestralScore();
+        }
+        audioArmed = true;
+        armBtn.textContent = 'Audio & Reveal Armed';
+        armBtn.classList.add('armed');
+        muteBgBtn.hidden = false;
+      }
+
+      armBtn.addEventListener('click', () => {
+        armStageInteraction();
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      });
+
+      muteBgBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        scoreMuted = !scoreMuted;
+        muteBgBtn.textContent = scoreMuted ? 'Unmute Score' : 'Mute Score';
+        setScoreMutedForVideo(scoreMuted || phase === 'VIDEO');
+      });
+
+      window.addEventListener('pointerdown', armStageInteraction, { passive: true });
+
+      function playCountdownBrass(num) {
+        if (!audioCtx || !audioArmed || scoreMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const base = num <= 3 ? 293.66 : 220.0 + (10 - num) * 14;
+        osc.type = 'sawtooth';
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(950, now);
+        osc.frequency.setValueAtTime(base, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(lp);
+        lp.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      }
+
+      // =========================================================================
+      // Canvas Helpers & Game of Wheel Visual Engine
+      // =========================================================================
+      function fitCanvas(canvas, ctx) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(rect.width * dpr));
+        const h = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { width: rect.width, height: rect.height };
+      }
+
+      const embers = [];
+      for (let i = 0; i < 95; i++) {
+        embers.push({
+          x: Math.random(),
+          y: Math.random(),
+          speed: 0.05 + Math.random() * 0.2,
+          size: 1.2 + Math.random() * 2.6,
+          kind: i % 3 // 0: gold, 1: fire ember, 2: electric cyan
+        });
+      }
+
+      function drawMedievalRealmBg(freq, nowSec) {
+        const { width, height } = fitCanvas(realmCanvas, realmCtx);
+        realmCtx.clearRect(0, 0, width, height);
+
+        const ratio = Math.max(0, Math.min(1, freq / MAX_FREQ));
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+
+        // 1. Subtle medieval castle towers & spire horizon silhouette along bottom edge
+        realmCtx.save();
+        realmCtx.fillStyle = 'rgba(6, 4, 10, 0.92)';
+        const baseLine = height * 0.95;
+        realmCtx.beginPath();
+        realmCtx.moveTo(0, height);
+        realmCtx.lineTo(0, baseLine - 28);
+        const battlements = 28;
+        for (let b = 0; b < battlements; b++) {
+          const bx = (width / battlements) * b;
+          const stepW = width / battlements;
+          const towerBoost = (b === 3 || b === 10 || b === 17 || b === 24) ? 48 : (b % 2 === 0 ? 18 : 6);
+          realmCtx.lineTo(bx, baseLine - towerBoost);
+          realmCtx.lineTo(bx + stepW * 0.72, baseLine - towerBoost);
+        }
+        realmCtx.lineTo(width, height);
+        realmCtx.closePath();
+        realmCtx.fill();
+        realmCtx.restore();
+
+        // 2. Glowing electrical transmission lines from flanking generator citadels to central Wheel
+        const nodeCount = Math.min(16, Math.max(4, users > 0 ? Math.min(16, users + 2) : 6));
+        for (let i = 0; i < nodeCount; i++) {
+          const angle = (Math.PI * 2 / nodeCount) * i + Math.sin(nowSec * 0.28 + i) * 0.03;
+          const sx = cx + Math.cos(angle) * (width * 0.46);
+          const sy = cy + Math.sin(angle) * (height * 0.44);
+          const ctrlX = cx + Math.cos(angle + 0.22) * (width * 0.24);
+          const ctrlY = cy + Math.sin(angle + 0.22) * (height * 0.24);
+
+          const isConnectedNode = i < users;
+          const isActiveNode = i < activeUsers;
+
+          realmCtx.beginPath();
+          realmCtx.moveTo(sx, sy);
+          realmCtx.quadraticCurveTo(ctrlX, ctrlY, cx, cy);
+          realmCtx.strokeStyle = isActiveNode
+            ? `rgba(0, 229, 255, ${(0.34 + ratio * 0.48).toFixed(2)})`
+            : isConnectedNode
+              ? 'rgba(244, 193, 90, 0.30)'
+              : 'rgba(201, 146, 51, 0.11)';
+          realmCtx.lineWidth = isActiveNode ? 2.1 + ratio * 1.4 : 1.1;
+          realmCtx.stroke();
+
+          if (isActiveNode) {
+            const t = (nowSec * (0.48 + ratio * 1.45) + i * 0.19) % 1;
+            const u = 1 - t;
+            const px = u * u * sx + 2 * u * t * ctrlX + t * t * cx;
+            const py = u * u * sy + 2 * u * t * ctrlY + t * t * cy;
+            realmCtx.beginPath();
+            realmCtx.arc(px, py, 2.8 + ratio * 2.5, 0, Math.PI * 2);
+            realmCtx.fillStyle = i % 2 === 0 ? '#f4c15a' : '#00e5ff';
+            realmCtx.shadowColor = i % 2 === 0 ? '#ff6a2b' : '#00e5ff';
+            realmCtx.shadowBlur = 12;
+            realmCtx.fill();
+            realmCtx.shadowBlur = 0;
+          }
+        }
+
+        // 3. Rising Dragonfire embers & electric sparks
+        for (const e of embers) {
+          e.y -= e.speed * (0.008 + ratio * 0.028);
+          if (e.y < -0.02) {
+            e.y = 1.02;
+            e.x = Math.random();
+          }
+          realmCtx.globalAlpha = 0.25 + ratio * 0.58;
+          realmCtx.fillStyle = e.kind === 0 ? '#f4c15a' : e.kind === 1 ? '#ff6a2b' : '#00e5ff';
+          realmCtx.beginPath();
+          realmCtx.arc(e.x * width, e.y * height, e.size, 0, Math.PI * 2);
+          realmCtx.fill();
+        }
+        realmCtx.globalAlpha = 1;
+      }
+
+      function drawGoldenWheel(freq, dt, nowSec) {
+        const { width, height } = fitCanvas(wheelCanvas, wheelCtx);
+        wheelCtx.clearRect(0, 0, width, height);
+
+        const ratio = Math.max(0, Math.min(1, freq / MAX_FREQ));
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const maxR = Math.min(width, height) * 0.46;
+
+        wheelAngle += dt * (activeUsers > 0 ? (0.35 + ratio * 4.8) : 0.05);
+
+        // Forged Iron Throne Halo Spears behind the Wheel
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        const spears = 24;
+        for (let i = 0; i < spears; i++) {
+          const a = (Math.PI * 2 / spears) * i;
+          const len = i % 2 === 0 ? maxR * 1.07 : maxR * 1.02;
+          wheelCtx.beginPath();
+          wheelCtx.moveTo(Math.cos(a) * (maxR * 0.94), Math.sin(a) * (maxR * 0.94));
+          wheelCtx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+          wheelCtx.strokeStyle = `rgba(201, 146, 51, ${(0.28 + ratio * 0.45).toFixed(2)})`;
+          wheelCtx.lineWidth = i % 2 === 0 ? 2.6 : 1.5;
+          wheelCtx.stroke();
+        }
+        wheelCtx.restore();
+
+        // Giant Rotating Golden Energy Wheel (7 Spokes)
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(wheelAngle);
+
+        wheelCtx.beginPath();
+        wheelCtx.arc(0, 0, maxR, 0, Math.PI * 2);
+        wheelCtx.strokeStyle = `rgba(244, 193, 90, ${(0.55 + ratio * 0.45).toFixed(2)})`;
+        wheelCtx.lineWidth = 6;
+        wheelCtx.shadowColor = '#f4c15a';
+        wheelCtx.shadowBlur = 16 + ratio * 24;
+        wheelCtx.stroke();
+        wheelCtx.shadowBlur = 0;
+
+        wheelCtx.beginPath();
+        wheelCtx.arc(0, 0, maxR * 0.91, 0, Math.PI * 2);
+        wheelCtx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+        wheelCtx.lineWidth = 2;
+        wheelCtx.setLineDash([14, 8]);
+        wheelCtx.stroke();
+        wheelCtx.setLineDash([]);
+
+        for (let s = 0; s < 7; s++) {
+          const a = (Math.PI * 2 / 7) * s;
+          wheelCtx.beginPath();
+          wheelCtx.moveTo(Math.cos(a) * (maxR * 0.56), Math.sin(a) * (maxR * 0.56));
+          wheelCtx.lineTo(Math.cos(a) * maxR, Math.sin(a) * maxR);
+          wheelCtx.strokeStyle = s % 2 === 0 ? '#f4c15a' : '#ff6a2b';
+          wheelCtx.lineWidth = 3.2;
+          wheelCtx.stroke();
+        }
+        wheelCtx.restore();
+
+        // Counter-rotating Electric Blue Stator Ring
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(-wheelAngle * 0.72);
+        wheelCtx.beginPath();
+        wheelCtx.arc(0, 0, maxR * 0.82, 0, Math.PI * 2);
+        wheelCtx.strokeStyle = `rgba(0, 229, 255, ${(0.42 + ratio * 0.48).toFixed(2)})`;
+        wheelCtx.lineWidth = 3;
+        wheelCtx.setLineDash([18, 10]);
+        wheelCtx.stroke();
+        wheelCtx.restore();
+
+        // Lightning Arcs around the Wheel as energy climbs
+        if (ratio > 0.12) {
+          wheelCtx.save();
+          wheelCtx.translate(cx, cy);
+          const arcStart = nowSec * 4.2;
+          wheelCtx.beginPath();
+          for (let k = 0; k <= 8; k++) {
+            const a = arcStart + (k / 8) * 0.9;
+            const r = maxR * (0.97 + (Math.random() - 0.5) * 0.08);
+            const x = Math.cos(a) * r;
+            const y = Math.sin(a) * r;
+            if (k === 0) wheelCtx.moveTo(x, y);
+            else wheelCtx.lineTo(x, y);
+          }
+          wheelCtx.strokeStyle = '#fff3c4';
+          wheelCtx.lineWidth = 2.2;
+          wheelCtx.shadowColor = '#00e5ff';
+          wheelCtx.shadowBlur = 18;
+          wheelCtx.stroke();
+          wheelCtx.restore();
+        }
+      }
+
+      function drawScope(freq, dt) {
+        const { width, height } = fitCanvas(scopeCanvas, scopeCtx);
+        scopeCtx.clearRect(0, 0, width, height);
+        const ratio = Math.max(0, Math.min(1, freq / MAX_FREQ));
+        const midY = height * 0.5;
+        wavePhase += dt * (2 + ratio * 18);
+
+        const waves = [
+          { offset: 0, color: '#f4c15a', lw: 2.2 },
+          { offset: (Math.PI * 2) / 3, color: '#00e5ff', lw: 1.9 },
+          { offset: (Math.PI * 4) / 3, color: '#ff6a2b', lw: 1.6 }
+        ];
+
+        for (const wv of waves) {
+          scopeCtx.beginPath();
+          for (let x = 0; x <= width; x += 4) {
+            const nx = x / width;
+            const amp = height * (0.12 + ratio * 0.32);
+            const y = midY + Math.sin(nx * Math.PI * 2 * (1.8 + ratio * 3.5) - wavePhase + wv.offset) * amp;
+            if (x === 0) scopeCtx.moveTo(x, y);
+            else scopeCtx.lineTo(x, y);
+          }
+          scopeCtx.strokeStyle = wv.color;
+          scopeCtx.lineWidth = wv.lw;
+          scopeCtx.stroke();
+        }
+      }
+
+      function drawCountdownFx(nowSec) {
+        if (phase !== 'COUNTDOWN') return;
+        const { width, height } = fitCanvas(countdownCanvas, countdownCtx);
+        countdownCtx.clearRect(0, 0, width, height);
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const intensity = 1 - (countdownVal / 10);
+
+        countdownCtx.save();
+        countdownCtx.translate(cx, cy);
+        countdownCtx.rotate(nowSec * (1.2 + intensity * 3.4));
+        const r = Math.min(width, height) * 0.45;
+        for (let s = 0; s < 7; s++) {
+          const a = (Math.PI * 2 / 7) * s;
+          countdownCtx.beginPath();
+          countdownCtx.moveTo(0, 0);
+          countdownCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          countdownCtx.strokeStyle = s % 2 === 0
+            ? `rgba(244, 193, 90, ${(0.28 + intensity * 0.5).toFixed(2)})`
+            : `rgba(0, 229, 255, ${(0.28 + intensity * 0.5).toFixed(2)})`;
+          countdownCtx.lineWidth = 2.6 + intensity * 2.6;
+          countdownCtx.stroke();
+        }
+        countdownCtx.restore();
+      }
+
+      function drawFinalFx(dt) {
+        if (phase !== 'FINAL') return;
+        const { width, height } = fitCanvas(finalCanvas, finalCtx);
+        finalCtx.clearRect(0, 0, width, height);
+        finalTime += dt;
+        const cx = width * 0.5;
+        const cy = height * 0.46;
+
+        for (let i = 0; i < 3; i++) {
+          const p = (finalTime * 0.28 + i / 3) % 1;
+          const rad = 110 + p * Math.max(width, height) * 0.48;
+          finalCtx.beginPath();
+          finalCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+          finalCtx.strokeStyle = i % 2 === 0
+            ? `rgba(244, 193, 90, ${((1 - p) * 0.4).toFixed(3)})`
+            : `rgba(0, 229, 255, ${((1 - p) * 0.34).toFixed(3)})`;
+          finalCtx.lineWidth = 1.8;
+          finalCtx.stroke();
+        }
+      }
+
+      // =========================================================================
+      // Main Animation Loop
+      // =========================================================================
+      function renderLoop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+        lastFrame = now;
+
+        const lerpRate = (phase === 'COUNTDOWN' || phase === 'VIDEO' || phase === 'FINAL') ? 1 : Math.min(1, dt * 10);
+        displayFreq += (targetFreq - displayFreq) * lerpRate;
+        if (Math.abs(targetFreq - displayFreq) < 0.02) displayFreq = targetFreq;
+
+        const ratio = Math.max(0, Math.min(1, displayFreq / MAX_FREQ));
+        const pct = Math.round(ratio * 100);
+        const volt = Math.round(ratio * MAX_VOLT);
+
+        document.documentElement.style.setProperty('--intensity', ratio.toFixed(2));
+        freqValue.textContent = displayFreq.toFixed(1);
+        freqBar.style.width = `${pct}%`;
+        syncPct.textContent = String(pct);
+        syncBar.style.width = `${pct}%`;
+        voltValue.textContent = volt.toLocaleString('en-US');
+        voltBar.style.width = `${pct}%`;
+
+        guardianStorm.classList.toggle('lit', activeUsers >= 1);
+        guardianPyre.classList.toggle('lit', ratio >= 0.3);
+        guardianIron.classList.toggle('lit', ratio >= 0.65);
+
+        updateScoreIntensity(ratio);
+
+        if (phase === 'QR') {
+          phasePill.textContent = users > 0 ? 'AWAITING HOUSE TAPS' : 'SUMMONING GENERATORS';
+          phasePill.classList.remove('active');
+        } else if (phase === 'SYNCING') {
+          phasePill.textContent = 'THE WHEEL AWAKENS';
+          phasePill.classList.add('active');
+        }
+
+        const nowSec = now / 1000;
+        drawMedievalRealmBg(displayFreq, nowSec);
+        if (phase === 'QR' || phase === 'SYNCING') {
+          drawGoldenWheel(displayFreq, dt, nowSec);
+          drawScope(displayFreq, dt);
+        } else if (phase === 'COUNTDOWN') {
+          drawCountdownFx(nowSec);
+        } else if (phase === 'FINAL') {
+          drawFinalFx(dt);
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+      requestAnimationFrame(renderLoop);
+
+      // =========================================================================
+      // Phase Transitions & Full-Screen Video Playback
+      // =========================================================================
+      function stopAndClearVideo() {
+        if (blankTimer) {
+          clearTimeout(blankTimer);
+          blankTimer = null;
+        }
+        try {
+          revealVideo.pause();
+          revealVideo.removeAttribute('src');
+          revealVideo.load();
+        } catch (_err) {}
+        revealVideo.hidden = false;
+        blankVideoPlaceholder.hidden = true;
+        unmuteBtn.hidden = true;
+      }
+
+      async function playLaunchVideo() {
+        stopAndClearVideo();
+        setPhaseClass('phase-video');
+        phase = 'VIDEO';
+        setScoreMutedForVideo(true);
+
+        const info = await refreshMediaInfo();
+        if (!info || !info.hasVideo || !info.videoUrl) {
+          revealVideo.hidden = true;
+          blankVideoPlaceholder.hidden = false;
+          blankTimer = setTimeout(() => {
+            blankTimer = null;
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              ws.send('VIDEO_ENDED');
+            } else {
+              enterFinalScreen();
+            }
+          }, 3200);
+          return;
+        }
+
+        if (!document.fullscreenElement && videoStage.requestFullscreen) {
+          videoStage.requestFullscreen().catch(() => {});
+        }
+
+        revealVideo.src = `${info.videoUrl}?t=${Date.now()}`;
+        revealVideo.muted = false;
+        revealVideo.currentTime = 0;
+
+        try {
+          await revealVideo.play();
+          unmuteBtn.hidden = true;
+        } catch (_err) {
+          revealVideo.muted = true;
+          unmuteBtn.hidden = false;
+          try {
+            await revealVideo.play();
+          } catch (_err2) {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send('VIDEO_ENDED');
+          }
+        }
+      }
+
+      unmuteBtn.addEventListener('click', () => {
+        revealVideo.muted = false;
+        unmuteBtn.hidden = true;
+      });
+
+      revealVideo.addEventListener('ended', () => {
+        stopAndClearVideo();
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send('VIDEO_ENDED');
+        } else {
+          enterFinalScreen();
+        }
+      });
+
+      revealVideo.addEventListener('error', () => {
+        if (phase === 'VIDEO') {
+          stopAndClearVideo();
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send('VIDEO_ENDED');
+          } else {
+            enterFinalScreen();
+          }
+        }
+      });
+
+      function setPhaseClass(cls) {
+        body.classList.remove('phase-qr', 'phase-syncing', 'phase-countdown', 'phase-video', 'phase-final');
+        body.classList.add(cls);
+      }
+
+      function enterFinalScreen() {
+        stopAndClearVideo();
+        phase = 'FINAL';
+        finalTime = 0;
+        targetFreq = MAX_FREQ;
+        displayFreq = MAX_FREQ;
+        setScoreMutedForVideo(false);
+        setPhaseClass('phase-final');
+      }
+
+      function updateCountdownDisplay(val) {
+        const nextVal = Math.max(1, Math.min(10, Number(val) || 10));
+        if (nextVal !== countdownVal || phase !== 'COUNTDOWN') {
+          countdownVal = nextVal;
+          cdNumber.textContent = String(countdownVal);
+          cdNumber.classList.remove('pulse');
+          void cdNumber.offsetWidth;
+          cdNumber.classList.add('pulse');
+          playCountdownBrass(countdownVal);
+        }
+      }
+
+      function applyState(s) {
+        if (typeof s.f === 'number') targetFreq = s.f;
+        const nextUsers = Math.max(0, Number(s.u) || 0);
+        if (nextUsers !== users) {
+          users = nextUsers;
+          genCount.textContent = String(users);
+          finalGenCount.textContent = String(users);
+        }
+        const nextActive = Math.max(0, Number(s.a) || 0);
+        if (nextActive !== activeUsers) {
+          activeUsers = nextActive;
+          activeGenCount.textContent = String(activeUsers);
+        }
+
+        const nextPhase = s.phase || 'QR';
+        if (nextPhase === 'COUNTDOWN') {
+          updateCountdownDisplay(s.cd);
+        }
+
+        if (nextPhase === phase) return;
+        phase = nextPhase;
+
+        if (phase === 'QR') {
+          stopAndClearVideo();
+          setScoreMutedForVideo(false);
+          targetFreq = 0;
+          displayFreq = 0;
+          setPhaseClass('phase-qr');
+        } else if (phase === 'SYNCING') {
+          stopAndClearVideo();
+          setScoreMutedForVideo(false);
+          setPhaseClass('phase-syncing');
+        } else if (phase === 'COUNTDOWN') {
+          stopAndClearVideo();
+          targetFreq = MAX_FREQ;
+          displayFreq = MAX_FREQ;
+          setPhaseClass('phase-countdown');
+          updateCountdownDisplay(s.cd);
+        } else if (phase === 'VIDEO') {
+          playLaunchVideo();
+        } else if (phase === 'FINAL') {
+          enterFinalScreen();
+        }
+      }
+
+      // =========================================================================
+      // WebSocket Client (?role=stage&reset=1 on refresh; auto-uses WSS on HTTPS)
+      // =========================================================================
+      function connectWS() {
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const resetFlag = isFirstConnect ? '1' : '0';
+        isFirstConnect = false;
+        ws = new WebSocket(`${proto}//${window.location.host}/?role=stage&reset=${resetFlag}`);
+
+        ws.addEventListener('open', () => {
+          wsDot.classList.remove('offline');
+          wsDot.classList.add('online');
+        });
+
+        ws.addEventListener('message', (event) => {
+          const raw = event.data;
+          if (raw === 'RESET') {
+            applyState({ phase: 'QR', f: 0, u: 0, a: 0 });
+            return;
+          }
+          if (raw === 'PLAY_VIDEO') {
+            if (phase !== 'VIDEO') playLaunchVideo();
+            return;
+          }
+          if (raw && raw[0] === '{') {
+            try {
+              const s = JSON.parse(raw);
+              applyState(s);
+            } catch (_err) {}
+          }
+        });
+
+        ws.addEventListener('close', () => {
+          wsDot.classList.remove('online');
+          wsDot.classList.add('offline');
+          reconnectTimer = setTimeout(connectWS, 1200);
+        });
+
+        ws.addEventListener('error', () => {
+          try { ws.close(); } catch (_err) {}
+        });
+      }
+
+      connectWS();
+    })();
+  </script>
+</body>
+</html>
