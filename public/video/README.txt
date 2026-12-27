@@ -1,5 +1,6 @@
 Place your logo launch reveal video here as:
-  vid.mp4
+reveal.mp4
+
 
 (Any .mp4, .webm, or .mov file placed in this folder is automatically detected
 without modifying any source code. reveal.mp4 is prioritized if multiple files exist.)
