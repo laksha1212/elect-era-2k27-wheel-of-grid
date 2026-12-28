@@ -386,6 +386,16 @@
         inset 0 0 38px rgba(255, 255, 255, 0.45);
     }
 
+    .pulse-btn.locked,
+    .pulse-btn:disabled {
+      cursor: not-allowed;
+      border-color: rgba(201, 146, 51, 0.42);
+      background: radial-gradient(circle at 50% 45%, rgba(40, 32, 24, 0.72), rgba(10, 8, 14, 0.96) 76%);
+      box-shadow: 0 0 16px rgba(0, 0, 0, 0.6), inset 0 0 22px rgba(201, 146, 51, 0.08);
+      opacity: 0.72;
+      filter: grayscale(0.45);
+    }
+
     .bolt-icon {
       width: 40px;
       height: 40px;
@@ -586,6 +596,66 @@
       text-transform: uppercase;
       cursor: pointer;
     }
+
+    /* Compact layout for smaller phones & in-app QR scanner browsers */
+    @media (max-height: 700px) {
+      .app {
+        gap: 6px;
+        padding:
+          max(8px, env(safe-area-inset-top))
+          max(12px, env(safe-area-inset-right))
+          max(10px, env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+      }
+
+      .topbar {
+        padding-bottom: 6px;
+      }
+
+      .house-banner {
+        padding: 6px 10px;
+      }
+
+      .telemetry-card {
+        padding: 9px 12px;
+      }
+
+      .freq-value {
+        font-size: clamp(1.9rem, 9vw, 2.5rem);
+      }
+
+      .generator-arena {
+        min-height: 185px;
+      }
+
+      .wheel-svg {
+        width: min(62vw, 224px);
+        height: min(62vw, 224px);
+      }
+
+      .pulse-ring {
+        width: min(56vw, 200px);
+        height: min(56vw, 200px);
+      }
+
+      .pulse-btn {
+        width: min(46vw, 172px);
+        height: min(46vw, 172px);
+        min-width: 148px;
+        min-height: 148px;
+        padding: 10px;
+        gap: 4px;
+      }
+
+      .bolt-icon {
+        width: 30px;
+        height: 30px;
+      }
+
+      .footer-stats {
+        gap: 4px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -785,6 +855,7 @@
       let reconnectTimer = null;
       let reconnectDelay = 500;
       let phase = 'QR';
+      let buzzerUnlocked = false; // Disabled until admin taps ENTER DASHBOARD
       let currentFreq = 0;
       let wheelAngle = 0;
       let lastFrame = performance.now();
@@ -901,16 +972,27 @@
       // Connection, Modal & Phase Handling
       // =========================================================================
       function updateActiveAppearance() {
+        if (!buzzerUnlocked) {
+          pulseBtn.disabled = true;
+          pulseBtn.classList.add('locked');
+          connectBanner.textContent = '⏳ CONNECTED · STANDBY FOR LAUNCH';
+          btnMain.textContent = 'LOCKED';
+          btnSub.textContent = 'WAIT FOR STAGE START';
+          syncStatusChip.textContent = 'STATUS: STANDBY';
+          return;
+        }
+        pulseBtn.disabled = false;
+        pulseBtn.classList.remove('locked');
         if (isActiveGenerator) {
           connectBanner.textContent = '⚡ GENERATOR ACTIVE · FORGING THE GRID!';
           btnMain.textContent = 'TAP TO GENERATE';
           btnSub.textContent = 'FEED THE WHEEL';
           syncStatusChip.textContent = 'STATUS: ACTIVE';
         } else {
-          connectBanner.textContent = '⚡ GENERATOR CONNECTED';
+          connectBanner.textContent = '⚡ BUZZER UNLOCKED — TAP NOW!';
           btnMain.textContent = 'TAP TO GENERATE';
           btnSub.textContent = 'AWAKEN YOUR HOUSE';
-          syncStatusChip.textContent = 'STATUS: CONNECTED';
+          syncStatusChip.textContent = 'STATUS: READY';
         }
       }
 
@@ -963,7 +1045,14 @@
       function renderState(s) {
         const nextPhase = s.phase || 'QR';
         const prevPhase = phase;
+        const wasUnlocked = buzzerUnlocked;
         phase = nextPhase;
+        if (typeof s.bu === 'boolean') {
+          buzzerUnlocked = s.bu;
+          if (!wasUnlocked && buzzerUnlocked) {
+            try { if (navigator.vibrate) navigator.vibrate([40, 30, 60]); } catch (_err) {}
+          }
+        }
 
         currentFreq = Math.max(0, Math.min(MAX_FREQ, Number(s.f) || 0));
         const ratio = currentFreq / MAX_FREQ;
@@ -984,7 +1073,9 @@
         if (phase === 'QR' || phase === 'SYNCING') {
           document.body.classList.remove('is-synced');
           updateActiveAppearance();
-          if (!isActiveGenerator) {
+          if (!buzzerUnlocked) {
+            promptText.textContent = 'WAITING FOR ADMINISTRATOR TO START THE LAUNCH...';
+          } else if (!isActiveGenerator) {
             promptText.textContent = 'TAP "TAP TO GENERATE" TO ACTIVATE YOUR GENERATOR';
           } else if (ratio > 0.75) {
             promptText.textContent = 'THE WHEEL BLAZES — KEEP TAPPING TO LOCK 50.0 Hz!';
@@ -1142,6 +1233,7 @@
       });
 
       function sendGenerateTap(x, y) {
+        if (!buzzerUnlocked) return;
         if (phase !== 'QR' && phase !== 'SYNCING') return;
         const now = Date.now();
         if (now - lastTapClientTs < 140) return;

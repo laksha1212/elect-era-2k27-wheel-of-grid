@@ -91,8 +91,10 @@ const MIN_FREQ = 0.0;              // Starting frequency (Hz)
 const MAX_VOLT = 11000;            // Target high-voltage bus (11,000 V / 11 kV)
 
 const MIN_TAP_INTERVAL_MS = 140;   // Per-session cooldown to prevent duplicate/bounced taps
-const BROADCAST_INTERVAL_MS = 80;  // Throttled broadcast interval during rapid crowd tapping
-const COUNTDOWN_SECONDS = 10;      // Automatic 10 -> 1 countdown once 50.0 Hz is reached
+const BROADCAST_INTERVAL_MS = 100; // 10 Hz throttled broadcast — rock-solid for 300+ phones
+const TARGET_DURATION_SECONDS = 50; // Minimum 50s sustained ramp even with 300+ rapid tappers
+const MAX_FREQ_RATE_PER_SEC = MAX_FREQ / TARGET_DURATION_SECONDS; // 1.0 Hz/sec ceiling
+const COUNTDOWN_SECONDS = 10;      // Dramatic 10 -> 1 -> IGNITION! countdown once 50.0 Hz is reached
 const HEARTBEAT_MS = 25000;        // WebSocket ping interval to prune dead mobile sockets
 
 // Phases: 'QR' -> 'SYNCING' -> 'COUNTDOWN' -> 'VIDEO' -> 'FINAL'
@@ -369,17 +371,28 @@ const wss = new WebSocketServer({
 let sessionEpoch = 1;
 let nextFallbackId = 1;
 let phase = 'QR';                  // 'QR' | 'SYNCING' | 'COUNTDOWN' | 'VIDEO' | 'FINAL'
+let buzzerUnlocked = false;        // Locked until admin clicks ENTER DASHBOARD on stage
+let generationStartedAt = null;    // Timestamp when first valid tap occurs after unlock
 let frequency = MIN_FREQ;
 let countdown = COUNTDOWN_SECONDS;
 let countdownTimer = null;
+let fastFillTimer = null;
+let fastFillActive = false;
 let countdownTriggeredForEpoch = false;
 let videoTriggeredForEpoch = false;
 
 const activeGeneratorSessions = new Set(); // session keys that tapped at least once in current epoch
 const lastTapBySession = new Map();        // session key -> last valid tap timestamp (ms)
+const TAP_WINDOW_MS = 2500;                // Sliding window for real-time taps/sec rate
+let tapTimestamps = [];                    // Timestamps of recent accepted taps
+let totalTapsCount = 0;                    // Strictly monotonic total buzzer taps for epoch
+let lastAnyTapAt = 0;                      // Last accepted tap across all phones
+let lastBroadcastTapRate = -1;
+let lastBroadcastTotalTaps = -1;
 
 let dirtyState = true;
 let lastBroadcastPhase = '';
+let lastBroadcastUnlocked = null;
 let lastBroadcastUsers = -1;
 let lastBroadcastActive = -1;
 let lastBroadcastFreq = -1;
@@ -392,9 +405,9 @@ function getProportionalVoltage(freq) {
 }
 
 function getTapGain(connectedCount) {
-  // Scales dynamically by audience size so 1 phone (~20 taps) and 200+ phones (~4 taps/person)
-  // both progress smoothly to 50.0 Hz exclusively through real taps.
-  return Math.max(0.05, Math.min(2.5, 3.5 / Math.pow(Math.max(1, connectedCount), 0.75)));
+  // Scales smoothly for 1 phone up to 300+ phones; combined with the 50s elapsed ceiling
+  // this guarantees a sustained ~50 second crowd climb without choking or finishing early.
+  return Math.max(0.015, Math.min(2.5, 3.2 / Math.pow(Math.max(1, connectedCount), 0.85)));
 }
 
 function getTotalOpenSockets() {
@@ -431,30 +444,97 @@ function clearCountdownTimer() {
   }
 }
 
+function clearFastFillTimer() {
+  if (fastFillTimer) {
+    clearInterval(fastFillTimer);
+    fastFillTimer = null;
+  }
+  fastFillActive = false;
+}
+
+function startFastFillToThreshold() {
+  if (fastFillActive || countdownTriggeredForEpoch) return;
+  if (phase !== 'QR' && phase !== 'SYNCING') return;
+
+  buzzerUnlocked = true;
+  fastFillActive = true;
+  phase = 'SYNCING';
+  const startFreq = frequency;
+  const remaining = Math.max(0, MAX_FREQ - startFreq);
+
+  if (remaining <= 0.1) {
+    clearFastFillTimer();
+    startAutomaticCountdown();
+    return;
+  }
+
+  const totalSteps = 17; // ~1.7s smooth fast ramp at 100ms intervals
+  const stepGain = remaining / totalSteps;
+  let step = 0;
+
+  dirtyState = true;
+  broadcastState(true);
+  console.log(`[GRID SYNC] Admin Enter key -> Fast-fill ramp from ${startFreq.toFixed(1)} Hz to 50.0 Hz (~1.7s).`);
+
+  fastFillTimer = setInterval(() => {
+    if (countdownTriggeredForEpoch || (phase !== 'QR' && phase !== 'SYNCING')) {
+      clearFastFillTimer();
+      return;
+    }
+    step += 1;
+    frequency = step >= totalSteps ? MAX_FREQ : Math.min(MAX_FREQ, startFreq + stepGain * step);
+    dirtyState = true;
+
+    if (frequency >= MAX_FREQ) {
+      clearFastFillTimer();
+      startAutomaticCountdown();
+      return;
+    }
+    broadcastState(true);
+  }, 100);
+}
+
 function broadcastRaw(payload) {
   for (const client of wss.clients) {
-    if (client.readyState === WebSocket.OPEN) {
+    if (client.readyState !== WebSocket.OPEN) continue;
+    // Skip congested mobile sockets so one slow 3G device never stalls 300+ others
+    if (client.role === 'phone' && client.bufferedAmount > 65536) continue;
+    try {
       client.send(payload);
+    } catch (_err) {
+      // Ignore transient per-socket errors during large crowd bursts
     }
   }
+}
+
+function getInstantTapRate(now = Date.now()) {
+  const cutoff = now - TAP_WINDOW_MS;
+  while (tapTimestamps.length > 0 && tapTimestamps[0] < cutoff) {
+    tapTimestamps.shift();
+  }
+  return Number((tapTimestamps.length / (TAP_WINDOW_MS / 1000)).toFixed(1));
 }
 
 function buildStatePayload(connectedCount, activeCount) {
   const roundedFreq = Number(frequency.toFixed(1));
   const voltage = getProportionalVoltage(frequency);
   const syncPct = Math.round((frequency / MAX_FREQ) * 100);
+  const tapRate = getInstantTapRate();
 
   return JSON.stringify({
     type: 'STATE',
     epoch: sessionEpoch,
     phase,
     p: PHASE_CODES[phase] || 'Q',
+    bu: buzzerUnlocked,
     f: roundedFreq,
     v: voltage,
     pct: syncPct,
     cd: countdown,
     u: connectedCount,
-    a: activeCount
+    a: activeCount,
+    tc: totalTapsCount,
+    tr: tapRate
   });
 }
 
@@ -462,15 +542,19 @@ function broadcastState(force = false) {
   const connectedCount = getConnectedGenerators();
   const activeCount = getActiveGenerators();
   const roundedFreq = Number(frequency.toFixed(1));
+  const tapRate = getInstantTapRate();
 
   if (
     !force &&
     !dirtyState &&
     phase === lastBroadcastPhase &&
+    buzzerUnlocked === lastBroadcastUnlocked &&
     roundedFreq === lastBroadcastFreq &&
     connectedCount === lastBroadcastUsers &&
     activeCount === lastBroadcastActive &&
     countdown === lastBroadcastCountdown &&
+    tapRate === lastBroadcastTapRate &&
+    totalTapsCount === lastBroadcastTotalTaps &&
     sessionEpoch === lastBroadcastEpoch
   ) {
     return;
@@ -478,10 +562,13 @@ function broadcastState(force = false) {
 
   dirtyState = false;
   lastBroadcastPhase = phase;
+  lastBroadcastUnlocked = buzzerUnlocked;
   lastBroadcastFreq = roundedFreq;
   lastBroadcastUsers = connectedCount;
   lastBroadcastActive = activeCount;
   lastBroadcastCountdown = countdown;
+  lastBroadcastTapRate = tapRate;
+  lastBroadcastTotalTaps = totalTapsCount;
   lastBroadcastEpoch = sessionEpoch;
 
   broadcastRaw(buildStatePayload(connectedCount, activeCount));
@@ -547,14 +634,20 @@ function completeVideoReveal() {
 
 function resetGridForStageRefresh(triggerSocket = null) {
   clearCountdownTimer();
+  clearFastFillTimer();
   sessionEpoch += 1;
   phase = 'QR';
+  buzzerUnlocked = false;
+  generationStartedAt = null;
   frequency = MIN_FREQ;
   countdown = COUNTDOWN_SECONDS;
   countdownTriggeredForEpoch = false;
   videoTriggeredForEpoch = false;
   activeGeneratorSessions.clear();
   lastTapBySession.clear();
+  tapTimestamps = [];
+  totalTapsCount = 0;
+  lastAnyTapAt = 0;
   dirtyState = true;
 
   // Detach all previous audience phones so old states never persist across stage refresh
@@ -597,6 +690,16 @@ function findActiveSessionSocket(sessionId, excludeSocket) {
 }
 
 const broadcastTimer = setInterval(() => {
+  // Natural generator damping during pauses creates real pulsating peaks & valleys
+  if (phase === 'SYNCING' && frequency > MIN_FREQ && frequency < MAX_FREQ) {
+    const now = Date.now();
+    const idleMs = now - lastAnyTapAt;
+    if (idleMs > 380) {
+      const droop = (0.06 + 0.14 * (frequency / MAX_FREQ));
+      frequency = Math.max(MIN_FREQ, frequency - droop);
+      dirtyState = true;
+    }
+  }
   broadcastState(false);
 }, BROADCAST_INTERVAL_MS);
 
@@ -688,8 +791,9 @@ wss.on('connection', (ws, req) => {
   ws.on('message', (data) => {
     const msg = data.toString().trim();
 
-    // Frequency increases ONLY when an audience participant taps "TAP TO GENERATE"
+    // Frequency increases ONLY when admin has unlocked buzzers via ENTER DASHBOARD
     if ((msg === '1' || msg === 'TAP' || msg === 'GENERATE') && ws.role === 'phone') {
+      if (!buzzerUnlocked) return;
       if (ws.isDuplicate || ws.sessionEpoch !== sessionEpoch) return;
       if (phase !== 'QR' && phase !== 'SYNCING') return;
 
@@ -699,11 +803,21 @@ wss.on('connection', (ws, req) => {
         return; // Prevent duplicate/bounced taps from artificially inflating grid
       }
       lastTapBySession.set(ws.sessionKey, now);
+      lastAnyTapAt = now;
+      totalTapsCount += 1;
+      tapTimestamps.push(now);
+      if (tapTimestamps.length > 2000) {
+        tapTimestamps.splice(0, tapTimestamps.length - 2000);
+      }
+
+      if (generationStartedAt === null) {
+        generationStartedAt = now;
+      }
 
       const wasActive = activeGeneratorSessions.has(ws.sessionKey);
       if (!wasActive) {
         activeGeneratorSessions.add(ws.sessionKey);
-        ws.send(JSON.stringify({ type: 'GEN_STATUS', active: true }));
+        try { ws.send(JSON.stringify({ type: 'GEN_STATUS', active: true })); } catch (_err) {}
       }
 
       if (phase === 'QR') {
@@ -711,7 +825,14 @@ wss.on('connection', (ws, req) => {
       }
 
       const gain = getTapGain(getConnectedGenerators());
-      frequency = Math.min(MAX_FREQ, frequency + gain);
+      // Boost slightly during intense bursts, damped naturally on pauses & still capped at ~50s total
+      const tapRateNow = getInstantTapRate(now);
+      const burstFactor = Math.min(1.6, 0.9 + Math.min(1.0, tapRateNow / 12) * 0.7);
+      const elapsedSec = Math.max(0, (now - generationStartedAt) / 1000);
+      const maxAllowedFreq = Math.min(MAX_FREQ, Math.max(0.8, elapsedSec * MAX_FREQ_RATE_PER_SEC));
+      if (frequency < maxAllowedFreq) {
+        frequency = Math.min(MAX_FREQ, maxAllowedFreq, frequency + gain * burstFactor);
+      }
       dirtyState = true;
 
       if (frequency >= MAX_FREQ) {
@@ -746,7 +867,16 @@ wss.on('connection', (ws, req) => {
     }
 
     if (ws.role === 'stage') {
-      if (msg === 'VIDEO_ENDED') {
+      if (msg === 'START_GENERATION') {
+        if (!buzzerUnlocked) {
+          buzzerUnlocked = true;
+          dirtyState = true;
+          broadcastState(true);
+          console.log('[GRID SYNC] Admin clicked ENTER DASHBOARD -> Audience buzzers UNLOCKED.');
+        }
+      } else if (msg === 'FORCE_THRESHOLD') {
+        startFastFillToThreshold();
+      } else if (msg === 'VIDEO_ENDED') {
         completeVideoReveal();
       } else if (msg === 'STAGE_RESET') {
         resetGridForStageRefresh(ws);
@@ -767,7 +897,11 @@ wss.on('close', () => {
   clearInterval(broadcastTimer);
   clearInterval(heartbeatTimer);
   clearCountdownTimer();
+  clearFastFillTimer();
 });
+
+server.keepAliveTimeout = 65000;
+server.headersTimeout = 66000;
 
 server.listen(PORT, '0.0.0.0', () => {
   const lanIp = IS_PRODUCTION ? null : getLocalLanIp();
@@ -795,6 +929,7 @@ function shutdown() {
   clearInterval(broadcastTimer);
   clearInterval(heartbeatTimer);
   clearCountdownTimer();
+  clearFastFillTimer();
   wss.close();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 2000).unref();

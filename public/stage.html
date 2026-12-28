@@ -1,31 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ELECT-ERA 2K27 — GAME OF WHEEL (Stage Display)</title>
+  <title>ELECT-ERA 2K27 — Digital Logo Launch</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Orbitron:wght@600;700;800;900&display=swap"
+    rel="stylesheet">
   <style>
     :root {
-      --bg-obsidian: #050307;
-      --bg-iron: #0c0910;
-      --panel-bg: rgba(13, 10, 18, 0.86);
-      --gold-core: #fff3c4;
+      --bg-void: #020308;
+      --bg-navy: #060a16;
+      --panel-bg: rgba(7, 10, 22, 0.72);
+      --gold-core: #fff4c8;
       --gold-bright: #f4c15a;
-      --gold-forged: #c99233;
-      --bronze-dark: #5e441c;
-      --ember-orange: #ff6a2b;
-      --ember-red: #b8291e;
-      --electric-blue: #1a75ff;
+      --gold-amber: #d98d26;
+      --gold-dim: rgba(244, 193, 90, 0.34);
+      --ember: #ff6a2b;
+      --electric-blue: #1e7cff;
       --electric-cyan: #00e5ff;
-      --pure-white: #f7f4eb;
-      --text-dim: rgba(235, 224, 198, 0.78);
+      --text-main: #f7f3e8;
+      --text-muted: rgba(226, 218, 198, 0.74);
       --online: #22f3a8;
       --warn: #ffb84d;
       --danger: #ff4d6d;
       --intensity: 0;
+      --px: 0px;
+      --py: 0px;
     }
 
     *,
@@ -41,420 +45,487 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background:
-        radial-gradient(circle at 50% 48%, rgba(244, 193, 90, calc(0.10 + var(--intensity) * 0.24)) 0%, transparent 50%),
-        radial-gradient(circle at 50% 52%, rgba(0, 185, 255, calc(0.06 + var(--intensity) * 0.22)) 0%, transparent 65%),
-        radial-gradient(circle at 18% 84%, rgba(217, 72, 31, calc(0.12 + var(--intensity) * 0.16)) 0%, transparent 44%),
-        radial-gradient(circle at 82% 84%, rgba(26, 117, 255, 0.14) 0%, transparent 44%),
-        linear-gradient(170deg, #040307 0%, #0d0912 52%, #070506 100%);
-      color: var(--pure-white);
+      background: var(--bg-void);
+      color: var(--text-main);
       font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    .fantasy-title {
-      font-family: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+    .fantasy-font {
+      font-family: "Cinzel", "Palatino Linotype", Georgia, serif;
       text-transform: uppercase;
     }
 
-    .mono-num {
-      font-family: ui-monospace, "Cascadia Mono", "Consolas", monospace;
+    .tech-num {
+      font-family: "Orbitron", ui-monospace, "Cascadia Mono", Consolas, monospace;
       font-variant-numeric: tabular-nums;
     }
 
-    /* Fullscreen Atmosphere Canvas: Medieval Castle Silhouette, Fire Embers, Lightning & Transmission Lines */
-    #realmCanvas {
+    /* =========================================================================
+       LAYERED CINEMATIC BACKGROUNDS
+       ========================================================================= */
+    .bg-base {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(244, 193, 90, calc(0.08 + var(--intensity) * 0.24)) 0%, transparent 48%),
+        radial-gradient(circle at 50% 50%, rgba(0, 175, 255, calc(0.05 + var(--intensity) * 0.18)) 0%, transparent 66%),
+        radial-gradient(ellipse at 50% 100%, #0a1026 0%, var(--bg-void) 72%);
+      transition: filter 0.3s ease;
+    }
+
+    /* Dragon Layer (Shown on Dashboard & Countdown, Intensifies with Frequency) */
+    .dragon-layer {
+      position: fixed;
+      inset: -2%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(1.06);
+      transition: opacity 1s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease;
+      will-change: transform, opacity, filter;
+    }
+
+    body.ui-dashboard .dragon-layer,
+    body.phase-countdown .dragon-layer {
+      opacity: 1;
+      transform: translate3d(var(--px), var(--py), 0) scale(1.01);
+    }
+
+    body.phase-video .dragon-layer,
+    body.phase-final .dragon-layer {
+      opacity: 0;
+      transform: scale(1.16);
+      filter: brightness(1.85) blur(14px);
+      transition: opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), transform 1.6s ease, filter 1.4s ease;
+    }
+
+    /* Hide floating controls during video reveal (Stage 5) */
+    body.phase-video .utility-bar {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .dragon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      filter:
+        brightness(calc(0.72 + var(--intensity) * 0.42)) contrast(calc(1.06 + var(--intensity) * 0.14)) saturate(calc(1.04 + var(--intensity) * 0.34));
+      animation: dragonBreath calc(7.5s - var(--intensity) * 3.6s) ease-in-out infinite;
+      will-change: transform, filter;
+      transition: filter 0.35s ease;
+    }
+
+    @keyframes dragonBreath {
+
+      0%,
+      100% {
+        transform: scale(1) translateY(0px);
+      }
+
+      50% {
+        transform:
+          scaleX(calc(1.015 + var(--intensity) * 0.045)) scaleY(calc(1.018 + var(--intensity) * 0.028)) translateY(calc(-4px - var(--intensity) * 7px));
+      }
+    }
+
+    /* Subtle Atmospheric Wing Aura Glow (Responds Smoothly to 4 Energy Stages) */
+    .dragon-wing-aura {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background:
+        radial-gradient(ellipse 32% 46% at 18% 36%, rgba(0, 195, 255, calc(0.06 + var(--intensity) * 0.24)) 0%, transparent 72%),
+        radial-gradient(ellipse 32% 46% at 82% 36%, rgba(0, 195, 255, calc(0.06 + var(--intensity) * 0.24)) 0%, transparent 72%),
+        radial-gradient(ellipse 40% 34% at 50% 42%, rgba(244, 193, 90, calc(0.06 + var(--intensity) * 0.34)) 0%, transparent 70%);
+      opacity: calc(0.45 + var(--intensity) * 0.55);
+      animation: wingAuraPulse calc(5.5s - var(--intensity) * 2.8s) ease-in-out infinite;
+      will-change: opacity, transform;
+    }
+
+    @keyframes wingAuraPulse {
+
+      0%,
+      100% {
+        opacity: calc(0.4 + var(--intensity) * 0.45);
+        transform: scaleX(1);
+      }
+
+      50% {
+        opacity: calc(0.65 + var(--intensity) * 0.35);
+        transform: scaleX(1.04);
+      }
+    }
+
+    /* Molten Glowing Eye Overlays (Aligned to Dragon Head on Holding Pose) */
+    .dragon-eyes {
+      position: absolute;
+      left: 50%;
+      top: 26%;
+      width: min(11vw, 150px);
+      height: 30px;
+      transform: translateX(-50%);
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: calc(0.32 + var(--intensity) * 0.68);
+      transition: opacity 0.3s ease, filter 0.3s ease;
+    }
+
+    /* Independently Animated Dragon Hand Layers (Shake & Recoil Without Moving Whole Dragon) */
+    .hand-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 45%;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+
+    .hand-layer.left {
+      -webkit-mask-image: radial-gradient(ellipse 11% 16% at 39% 63%, #000 0%, #000 58%, transparent 100%);
+      mask-image: radial-gradient(ellipse 11% 16% at 39% 63%, #000 0%, #000 58%, transparent 100%);
+      transform-origin: 31% 66%;
+    }
+
+    .hand-layer.right {
+      -webkit-mask-image: radial-gradient(ellipse 11% 16% at 61% 63%, #000 0%, #000 58%, transparent 100%);
+      mask-image: radial-gradient(ellipse 11% 16% at 61% 63%, #000 0%, #000 58%, transparent 100%);
+      transform-origin: 69% 66%;
+    }
+
+    body.climax-active .hand-layer {
+      opacity: 1;
+    }
+
+    /* Climax Override: Fade side panels gently, keep dragon & wheel visible until breakout timeline dissolves them */
+    body.climax-active .dash-header,
+    body.climax-active .hud-panel {
+      opacity: 0 !important;
+      transition: opacity 0.65s ease;
+    }
+
+    body.climax-active .dashboard-screen {
+      opacity: 1 !important;
+      filter: none !important;
+      transform: none !important;
+    }
+
+    body.climax-active .dragon-layer {
+      opacity: 1 !important;
+      filter: none !important;
+      transform: translate3d(0, 0, 0) scale(1.01) !important;
+    }
+
+    body.climax-active .wheel-assembly {
+      transition: none !important;
+      animation: none !important;
+    }
+
+    /* Deep Black Void Backdrop for Video Emergence (Controlled smoothly by timeline) */
+    .black-void {
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Hand-Grip Energy Strain Nodes (Right where Dragon Talons Grip the Wheel) */
+    .hand-glow {
+      position: absolute;
+      top: 63%;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      mix-blend-mode: screen;
+      background: radial-gradient(circle, rgba(255, 240, 175, 0.85) 0%, rgba(244, 193, 90, 0.42) 38%, rgba(0, 229, 255, 0.25) 65%, transparent 80%);
+      opacity: calc(0.12 + var(--intensity) * 0.68);
+      animation: gripPulse calc(2.2s - var(--intensity) * 1.3s) ease-in-out infinite;
+    }
+
+    .hand-glow.left {
+      left: 33.2%;
+    }
+
+    .hand-glow.right {
+      left: 66.8%;
+    }
+
+    .hand-glow.right {
+      left: 65.5%;
+    }
+
+    @keyframes gripPulse {
+
+      0%,
+      100% {
+        transform: translate(-50%, -50%) scale(0.9);
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.18);
+      }
+    }
+
+    body.phase-countdown .hand-glow {
+      opacity: 1;
+      animation: gripStrain 0.14s ease-in-out infinite alternate;
+    }
+
+    @keyframes gripStrain {
+      from {
+        transform: translate(-52%, -50%) scale(1.22);
+      }
+
+      to {
+        transform: translate(-48%, -50%) scale(1.36);
+      }
+    }
+
+    .dragon-eye {
+      position: absolute;
+      top: 50%;
+      width: 30px;
+      height: 18px;
+      border-radius: 50%;
+      transform: translateY(-50%);
+      background: radial-gradient(circle, #fff8d6 0%, #ff9d2e 38%, rgba(255, 80, 0, 0) 75%);
+      filter: blur(calc(2px + var(--intensity) * 2px));
+      animation: eyePulse 2.4s ease-in-out infinite;
+    }
+
+    .dragon-eye.left {
+      left: 26%;
+    }
+
+    .dragon-eye.right {
+      right: 26%;
+    }
+
+    @keyframes eyePulse {
+
+      0%,
+      100% {
+        opacity: 0.72;
+        transform: translateY(-50%) scale(1);
+      }
+
+      50% {
+        opacity: 1;
+        transform: translateY(-50%) scale(1.24);
+      }
+    }
+
+    body.phase-countdown .dragon-eyes {
+      opacity: 1;
+      filter: brightness(2);
+    }
+
+    /* Ambient Sparks, Energy Streams & Branching Lightning Canvas */
+    #ambientCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 0;
+      z-index: 2;
       pointer-events: none;
     }
 
     .vignette {
       position: fixed;
       inset: 0;
-      z-index: 1;
+      z-index: 3;
       pointer-events: none;
-      background: radial-gradient(ellipse at center, transparent 42%, rgba(4, 2, 6, 0.9) 100%);
+      background: radial-gradient(ellipse at 50% 48%, transparent 34%, rgba(2, 3, 8, 0.76) 76%, rgba(1, 2, 6, 0.96) 100%);
     }
 
-    /* Forged Valyrian-Gold & Iron Throne Frame */
-    .throne-frame {
+    /* =========================================================================
+       SUBTLE FLOATING ADMIN UTILITY CONTROLS (AUDIO / FULLSCREEN)
+       ========================================================================= */
+    .utility-bar {
       position: fixed;
-      inset: 14px;
-      z-index: 2;
-      pointer-events: none;
-      border: 1px solid rgba(201, 146, 51, 0.34);
-      border-radius: 14px;
-      box-shadow: inset 0 0 46px rgba(244, 193, 90, 0.08);
-    }
-
-    .throne-frame::before,
-    .throne-frame::after {
-      content: "";
-      position: absolute;
-      width: 38px;
-      height: 38px;
-      border-color: var(--gold-bright);
-      border-style: solid;
-    }
-
-    .throne-frame::before {
-      top: -1px;
-      left: -1px;
-      border-width: 2.5px 0 0 2.5px;
-      border-top-left-radius: 14px;
-    }
-
-    .throne-frame::after {
-      bottom: -1px;
-      right: -1px;
-      border-width: 0 2.5px 2.5px 0;
-      border-bottom-right-radius: 14px;
-    }
-
-    /* Pre-show Audio/Fullscreen Arm Controls (fades quietly once armed) */
-    .stage-arm-bar {
-      position: fixed;
-      top: 22px;
-      right: 26px;
-      z-index: 50;
+      bottom: 14px;
+      left: 16px;
+      z-index: 60;
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    .arm-btn {
-      min-height: 34px;
-      padding: 6px 14px;
+    .util-btn {
+      padding: 6px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(244, 193, 90, 0.65);
-      background: rgba(14, 10, 18, 0.88);
+      border: 1px solid rgba(244, 193, 90, 0.38);
+      background: rgba(5, 8, 18, 0.72);
       color: var(--gold-core);
-      font-size: 0.7rem;
+      font-size: 0.66rem;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       cursor: pointer;
       backdrop-filter: blur(8px);
-      transition: opacity 0.25s ease, border-color 0.2s ease;
+      opacity: 0.62;
+      transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
     }
 
-    .arm-btn:hover {
+    .util-btn:hover {
+      opacity: 1;
       border-color: var(--electric-cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
     }
 
-    .arm-btn.armed {
-      opacity: 0.35;
+    .util-btn.armed {
+      opacity: 0.32;
     }
 
-    .arm-btn.armed:hover {
+    .util-btn.armed:hover {
       opacity: 1;
     }
 
     /* =========================================================================
-       MAIN STAGE ARENA
+       PAGE 1: DEDICATED QR SCANNER SCREEN (INITIAL VIEW)
        ========================================================================= */
-    .stage-shell {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      height: 100%;
-      padding: clamp(18px, 2.5vh, 32px) clamp(22px, 3vw, 44px);
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      gap: clamp(10px, 1.6vh, 18px);
-      transition: opacity 0.55s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    body.phase-countdown .stage-shell,
-    body.phase-video .stage-shell,
-    body.phase-final .stage-shell {
-      opacity: 0;
-      pointer-events: none;
-      transform: scale(0.97);
-    }
-
-    .stage-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding-bottom: clamp(8px, 1.2vh, 14px);
-      border-bottom: 1px solid rgba(201, 146, 51, 0.4);
-    }
-
-    .brand-stack {
+    .scanner-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(20px, 3vh, 36px) clamp(20px, 3.5vw, 48px);
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s ease;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(244, 193, 90, 0.12) 0%, rgba(0, 120, 255, 0.06) 36%, transparent 66%);
     }
 
-    .brand-title {
-      font-size: clamp(1.5rem, 2.8vw, 2.8rem);
-      font-weight: 800;
-      letter-spacing: 0.2em;
+    body.ui-dashboard .scanner-screen,
+    body.phase-countdown .scanner-screen,
+    body.phase-video .scanner-screen,
+    body.phase-final .scanner-screen {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.06);
+      filter: blur(8px);
+    }
+
+    .scanner-header {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .scanner-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scanner-title {
+      font-size: clamp(1.45rem, 2.7vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: 0.22em;
       color: var(--gold-core);
       text-shadow:
         0 0 18px rgba(244, 193, 90, 0.72),
-        0 0 40px rgba(217, 72, 31, 0.45);
+        0 0 42px rgba(255, 106, 43, 0.36);
     }
 
-    .brand-sub {
-      font-size: clamp(0.68rem, 1vw, 0.94rem);
+    .scanner-sub {
+      font-size: clamp(0.68rem, 0.96vw, 0.88rem);
       font-weight: 700;
-      letter-spacing: 0.26em;
+      letter-spacing: 0.28em;
       color: var(--electric-cyan);
     }
 
-    .header-status {
+    /* Live Connected Devices Counter (Top-Right) */
+    .device-counter-pill {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding-right: 210px;
-    }
-
-    .phase-pill {
-      padding: 7px 18px;
+      padding: 10px 20px;
       border-radius: 999px;
-      border: 1px solid rgba(244, 193, 90, 0.65);
-      background: rgba(201, 146, 51, 0.16);
-      font-size: clamp(0.68rem, 0.92vw, 0.88rem);
-      font-weight: 800;
-      letter-spacing: 0.18em;
-      color: var(--gold-core);
-      white-space: nowrap;
+      background: linear-gradient(135deg, rgba(10, 14, 28, 0.92), rgba(20, 14, 10, 0.88));
+      border: 1.5px solid rgba(244, 193, 90, 0.72);
+      box-shadow:
+        0 0 24px rgba(244, 193, 90, 0.26),
+        inset 0 0 16px rgba(0, 229, 255, 0.14);
+      backdrop-filter: blur(10px);
     }
 
-    .phase-pill.active {
-      border-color: var(--electric-cyan);
-      background: rgba(0, 195, 255, 0.18);
-      color: var(--pure-white);
-      box-shadow: 0 0 24px rgba(0, 229, 255, 0.45);
-    }
-
-    .ws-dot {
-      width: 11px;
-      height: 11px;
+    .live-dot {
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      background: var(--warn);
-      box-shadow: 0 0 10px var(--warn);
-    }
-
-    .ws-dot.online {
       background: var(--online);
       box-shadow: 0 0 12px var(--online);
+      animation: pulseDot 1.6s ease-in-out infinite;
     }
 
-    .ws-dot.offline {
+    .live-dot.offline {
       background: var(--danger);
       box-shadow: 0 0 12px var(--danger);
     }
 
-    /* 3-Column Layout: Left Houses & Meters | Giant Golden Wheel + QR | Right Houses & Meters */
-    .arena-grid {
-      display: grid;
-      grid-template-columns: minmax(260px, 0.88fr) minmax(340px, 1.32fr) minmax(260px, 0.88fr);
-      gap: clamp(14px, 2vw, 26px);
-      align-items: stretch;
-      min-height: 0;
+    @keyframes pulseDot {
+
+      0%,
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scale(1.32);
+        opacity: 0.65;
+      }
     }
 
-    .telemetry-col {
-      display: flex;
-      flex-direction: column;
-      gap: clamp(10px, 1.5vh, 18px);
-      min-height: 0;
-    }
-
-    .panel {
-      position: relative;
-      border-radius: 16px;
-      background: linear-gradient(165deg, rgba(16, 12, 22, 0.9), rgba(7, 5, 11, 0.94));
-      border: 1px solid rgba(201, 146, 51, calc(0.35 + var(--intensity) * 0.45));
-      box-shadow:
-        0 18px 46px rgba(0, 0, 0, 0.72),
-        inset 0 0 30px rgba(244, 193, 90, calc(0.05 + var(--intensity) * 0.16));
-      backdrop-filter: blur(8px);
-      padding: clamp(12px, 1.8vh, 20px) clamp(14px, 1.7vw, 22px);
-      overflow: hidden;
-    }
-
-    .panel::before,
-    .panel::after {
-      content: "";
-      position: absolute;
-      width: 16px;
-      height: 16px;
-      border-color: var(--gold-bright);
-      border-style: solid;
-      pointer-events: none;
-    }
-
-    .panel::before {
-      top: 0;
-      left: 0;
-      border-width: 2px 0 0 2px;
-      border-top-left-radius: 16px;
-    }
-
-    .panel::after {
-      bottom: 0;
-      right: 0;
-      border-width: 0 2px 2px 0;
-      border-bottom-right-radius: 16px;
-    }
-
-    .panel-label {
-      font-size: clamp(0.66rem, 0.88vw, 0.84rem);
+    .counter-label {
+      font-size: clamp(0.68rem, 0.9vw, 0.84rem);
       font-weight: 700;
-      letter-spacing: 0.2em;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
       text-transform: uppercase;
-      color: var(--text-dim);
-      margin-bottom: 5px;
+      white-space: nowrap;
     }
 
-    .big-readout {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-    }
-
-    .big-num {
-      font-size: clamp(2.2rem, 4.1vw, 3.9rem);
-      font-weight: 800;
-      line-height: 1;
+    .counter-num {
+      font-size: clamp(1.25rem, 2vw, 1.9rem);
+      font-weight: 900;
       color: var(--gold-core);
-      text-shadow:
-        0 0 18px rgba(244, 193, 90, 0.78),
-        0 0 34px rgba(255, 106, 43, 0.42);
+      text-shadow: 0 0 16px rgba(244, 193, 90, 0.82);
+      min-width: 2ch;
+      text-align: right;
     }
 
-    .big-num.cyan {
-      color: var(--pure-white);
-      text-shadow: 0 0 20px rgba(0, 229, 255, 0.82);
-    }
-
-    .big-unit {
-      font-size: clamp(0.95rem, 1.4vw, 1.35rem);
-      font-weight: 700;
-      color: var(--electric-cyan);
-    }
-
-    .meter-track {
-      margin-top: 10px;
-      width: 100%;
-      height: clamp(14px, 2.2vh, 22px);
-      border-radius: 999px;
-      background: rgba(4, 3, 8, 0.96);
-      border: 1px solid rgba(201, 146, 51, 0.48);
-      padding: 3px;
-      overflow: hidden;
-    }
-
-    .meter-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #b8291e 0%, #f4c15a 45%, #00e5ff 82%, #fff3c4 100%);
-      box-shadow: 0 0 18px rgba(244, 193, 90, 0.85);
-      transition: width 0.1s linear;
-    }
-
-    .meter-ticks {
-      margin-top: 5px;
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.68rem;
-      color: var(--text-dim);
-    }
-
-    /* Fantasy House Guardians Cards (Symbolic Generator Guides — Peripheral, Never Overlap QR) */
-    .houses-panel {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 0;
-    }
-
-    .guardian-card {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      padding: 8px 10px;
-      border-radius: 12px;
-      background: rgba(10, 7, 15, 0.82);
-      border: 1px solid rgba(201, 146, 51, 0.3);
-      transition: border-color 0.3s ease, box-shadow 0.3s ease;
-    }
-
-    .guardian-card.lit {
-      border-color: rgba(0, 229, 255, 0.65);
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.16);
-    }
-
-    .guardian-crest {
-      width: 44px;
-      height: 44px;
+    /* Prominent Central QR with Rotating Golden Circular Energy Ring */
+    .qr-hero {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: min(56vh, 66vw, 490px);
+      height: min(56vh, 66vw, 490px);
       flex-shrink: 0;
     }
 
-    .guardian-info {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    .guardian-name {
-      font-size: clamp(0.76rem, 0.95vw, 0.92rem);
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      color: var(--gold-core);
-    }
-
-    .guardian-role {
-      font-size: clamp(0.65rem, 0.78vw, 0.76rem);
-      color: var(--electric-cyan);
-      letter-spacing: 0.04em;
-    }
-
-    .scope-panel {
-      height: clamp(105px, 15vh, 145px);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .scope-wrap {
-      flex: 1;
-      min-height: 0;
-      border-radius: 10px;
-      background: rgba(4, 3, 8, 0.94);
-      border: 1px solid rgba(201, 146, 51, 0.28);
-      overflow: hidden;
-    }
-
-    #scopeCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* Centerpiece: Giant Rotating Golden Wheel of Power + Scannable QR */
-    .wheel-center-stage {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 0;
-    }
-
-    #wheelCanvas {
+    #qrRingCanvas {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -465,16 +536,16 @@
     .qr-portal {
       position: relative;
       z-index: 2;
-      width: min(42vh, 30vw, 370px);
+      width: 58%;
       aspect-ratio: 1 / 1;
-      padding: clamp(12px, 1.8vh, 18px);
+      padding: clamp(10px, 1.5vh, 16px);
       border-radius: 22px;
       background: #ffffff;
-      border: 4px solid var(--gold-bright);
+      border: 3.5px solid var(--gold-bright);
       box-shadow:
-        0 0 44px rgba(244, 193, 90, 0.58),
-        0 0 96px rgba(217, 72, 31, 0.28),
-        0 22px 60px rgba(0, 0, 0, 0.9);
+        0 0 38px rgba(244, 193, 90, 0.65),
+        0 0 88px rgba(0, 229, 255, 0.25),
+        0 20px 60px rgba(0, 0, 0, 0.92);
       display: grid;
       place-items: center;
     }
@@ -486,38 +557,37 @@
     }
 
     .qr-error-msg {
-      padding: 16px;
+      padding: 14px;
       text-align: center;
       color: #7c1822;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: 700;
     }
 
-    .stage-footer {
+    .scanner-footer {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-      padding-top: 2px;
+      gap: 12px;
+      text-align: center;
     }
 
-    .scan-cta {
-      font-size: clamp(0.92rem, 1.45vw, 1.35rem);
-      font-weight: 800;
-      letter-spacing: 0.18em;
+    .scan-instruction {
+      font-size: clamp(0.84rem, 1.25vw, 1.12rem);
+      font-weight: 700;
+      letter-spacing: 0.22em;
       color: var(--gold-core);
-      text-shadow: 0 0 14px rgba(244, 193, 90, 0.72);
+      text-shadow: 0 0 14px rgba(244, 193, 90, 0.62);
     }
 
     .url-pill {
-      padding: 7px 16px;
+      padding: 6px 16px;
       border-radius: 999px;
-      background: rgba(14, 10, 18, 0.92);
-      border: 1px solid rgba(0, 229, 255, 0.48);
-      font-size: clamp(0.74rem, 0.98vw, 0.94rem);
-      font-weight: 700;
+      background: rgba(7, 11, 24, 0.86);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      font-size: clamp(0.7rem, 0.92vw, 0.86rem);
       color: var(--electric-cyan);
+      letter-spacing: 0.04em;
     }
 
     .url-pill.warn {
@@ -525,21 +595,599 @@
       color: var(--warn);
     }
 
+    /* Admin ENTER DASHBOARD Button */
+    .enter-btn {
+      position: relative;
+      margin-top: 2px;
+      padding: 14px 38px;
+      border-radius: 999px;
+      border: 2px solid var(--gold-bright);
+      background: linear-gradient(135deg, rgba(217, 141, 38, 0.34), rgba(14, 18, 36, 0.92) 55%, rgba(0, 170, 255, 0.24));
+      color: var(--gold-core);
+      font-family: "Cinzel", Georgia, serif;
+      font-size: clamp(0.88rem, 1.2vw, 1.12rem);
+      font-weight: 800;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow:
+        0 0 28px rgba(244, 193, 90, 0.42),
+        inset 0 0 20px rgba(244, 193, 90, 0.16);
+      transition: transform 0.22s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .enter-btn:hover {
+      transform: translateY(-2px) scale(1.03);
+      border-color: var(--electric-cyan);
+      box-shadow:
+        0 0 42px rgba(244, 193, 90, 0.72),
+        0 0 68px rgba(0, 229, 255, 0.38);
+    }
+
+    .enter-btn:active {
+      transform: scale(0.98);
+    }
+
     /* =========================================================================
-       COUNTDOWN OVERLAY (50.0 Hz LOCKED -> 10..1)
+       PAGE 2: MAIN DRAGON POWER GENERATION DASHBOARD
        ========================================================================= */
-    .countdown-overlay {
+    .dashboard-screen {
       position: fixed;
       inset: 0;
-      z-index: 25;
+      z-index: 15;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: clamp(8px, 1.4vh, 16px);
+      padding: clamp(14px, 2vh, 24px) clamp(16px, 2.4vw, 34px);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.96);
+      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.6s ease;
+    }
+
+    body.ui-dashboard .dashboard-screen {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    body.phase-countdown .dashboard-screen {
+      opacity: 1;
+      pointer-events: none;
+      transform: scale(1.02);
+    }
+
+    body.phase-video .dashboard-screen,
+    body.phase-final .dashboard-screen {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.18);
+      filter: brightness(2.6) blur(12px);
+    }
+
+    .dash-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(244, 193, 90, 0.28);
+    }
+
+    .dash-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dash-title {
+      font-size: clamp(1.25rem, 2.3vw, 2.25rem);
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      color: var(--gold-core);
+      text-shadow:
+        0 0 18px rgba(244, 193, 90, 0.72),
+        0 0 36px rgba(255, 106, 43, 0.35);
+    }
+
+    .dash-sub {
+      font-size: clamp(0.62rem, 0.85vw, 0.78rem);
+      font-weight: 700;
+      letter-spacing: 0.26em;
+      color: var(--electric-cyan);
+    }
+
+    .dash-header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-qr-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 193, 90, 0.48);
+      background: rgba(8, 12, 26, 0.76);
+      color: var(--gold-core);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .back-qr-btn:hover {
+      border-color: var(--electric-cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 193, 90, 0.56);
+      background: rgba(8, 12, 26, 0.82);
+      font-size: clamp(0.66rem, 0.86vw, 0.8rem);
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: var(--gold-core);
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+    }
+
+    .status-badge.active {
+      border-color: var(--electric-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.38);
+    }
+
+    /* 3-Column Balanced Dashboard Grid (Compact side panels so dragon wings shine clearly) */
+    .dash-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.56fr) minmax(300px, 1.88fr) minmax(220px, 0.56fr);
+      gap: clamp(12px, 1.8vw, 24px);
+      align-items: center;
+      min-height: 0;
+    }
+
+    /* Compact Fantasy-Tech Glass Panel */
+    .hud-panel {
+      position: relative;
+      height: auto;
+      max-height: min(47vh, 395px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      padding: clamp(11px, 1.5vh, 16px) clamp(12px, 1.3vw, 17px);
+      border-radius: 16px;
+      background: linear-gradient(170deg, rgba(6, 10, 22, 0.68), rgba(3, 5, 12, 0.76));
+      border: 1px solid rgba(244, 193, 90, calc(0.32 + var(--intensity) * 0.42));
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.58),
+        inset 0 0 22px rgba(244, 193, 90, calc(0.04 + var(--intensity) * 0.1));
+      backdrop-filter: blur(8px);
+      overflow: hidden;
+    }
+
+    .hud-panel::before,
+    .hud-panel::after {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--gold-bright);
+      border-style: solid;
+      pointer-events: none;
+    }
+
+    .hud-panel::before {
+      top: 0;
+      left: 0;
+      border-width: 2px 0 0 2px;
+      border-top-left-radius: 18px;
+    }
+
+    .hud-panel::after {
+      bottom: 0;
+      right: 0;
+      border-width: 0 2px 2px 0;
+      border-bottom-right-radius: 18px;
+    }
+
+    .hud-head {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hud-kicker {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      color: var(--electric-cyan);
+      text-transform: uppercase;
+    }
+
+    .hud-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .hud-value {
+      font-size: clamp(2rem, 3.2vw, 3.2rem);
+      font-weight: 900;
+      line-height: 1;
+      color: var(--gold-core);
+      text-shadow:
+        0 0 18px rgba(244, 193, 90, 0.8),
+        0 0 36px rgba(255, 106, 43, 0.35);
+    }
+
+    .hud-value.cyan {
+      color: #ffffff;
+      text-shadow: 0 0 20px rgba(0, 229, 255, 0.85);
+    }
+
+    .hud-unit {
+      font-size: clamp(0.9rem, 1.3vw, 1.25rem);
+      font-weight: 700;
+      color: var(--electric-cyan);
+    }
+
+    .hud-target {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+    }
+
+    /* LEFT: Real-Time ECG Waveform Container */
+    .ecg-frame {
+      position: relative;
+      flex: 1;
+      min-height: 185px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(2, 6, 16, 0.98), rgba(3, 9, 20, 0.95));
+      border: 1px solid rgba(0, 229, 255, 0.38);
+      box-shadow: inset 0 0 28px rgba(0, 175, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .scada-live-pill {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(2, 12, 24, 0.85);
+      border: 1px solid rgba(0, 229, 255, 0.45);
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      color: #7eeeff;
+    }
+
+    .scada-live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #00e5ff;
+      box-shadow: 0 0 8px #00e5ff;
+      animation: pulseDot 1.2s ease-in-out infinite;
+    }
+
+    .dragon-stage-tag {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 193, 90, 0.45);
+      background: rgba(10, 14, 28, 0.78);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--gold-core);
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .dragon-stage-tag.high {
+      border-color: var(--ember);
+      box-shadow: 0 0 18px rgba(255, 106, 43, 0.45);
+    }
+
+    #ecgCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .mini-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mini-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+    }
+
+    .mini-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(2, 4, 10, 0.95);
+      border: 1px solid rgba(244, 193, 90, 0.36);
+      overflow: hidden;
+    }
+
+    .mini-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #1e7cff 0%, #00e5ff 40%, #f4c15a 80%, #fff4c8 100%);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.72);
+      transition: width 0.12s linear;
+    }
+
+    /* CENTER: Large-Screen Dominant Golden Wheel Filling Dragon's Palm-to-Palm Span */
+    .wheel-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 300px;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .wheel-assembly {
+      position: relative;
+      width: min(61vh, 36vw, 540px);
+      height: min(61vh, 36vw, 540px);
+      transform: translateY(10.5vh);
+      display: grid;
+      place-items: center;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), filter 0.4s ease, opacity 0.55s ease;
+    }
+
+    body.phase-countdown .wheel-assembly {
+      transform: translateY(11vh) scale(1.1);
+      filter: brightness(1.45);
+      animation: wheelStrain 0.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes wheelStrain {
+      from {
+        transform: translate(-2.5px, 11vh) scale(1.1);
+      }
+
+      to {
+        transform: translate(2.5px, 11vh) scale(1.14);
+      }
+    }
+
+    /* Stage 2: Wheel Breaks Free From Dragon's Hands Into Explosion */
+    body.phase-video .wheel-assembly {
+      transform: translateY(6vh) scale(2.4);
+      opacity: 0;
+      filter: brightness(2.8) blur(8px);
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.8s ease, filter 0.65s ease;
+    }
+
+    .wheel-core-glow {
+      position: absolute;
+      width: 48%;
+      height: 48%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 244, 196, 0.82) 0%, rgba(244, 193, 90, 0.34) 38%, rgba(0, 229, 255, 0.14) 64%, transparent 80%);
+      mix-blend-mode: screen;
+      opacity: calc(0.32 + var(--intensity) * 0.56);
+      animation: corePulse 1.9s ease-in-out infinite;
+    }
+
+    @keyframes corePulse {
+
+      0%,
+      100% {
+        transform: scale(0.95);
+      }
+
+      50% {
+        transform: scale(1.1);
+      }
+    }
+
+    .golden-wheel-img {
+      position: relative;
+      z-index: 2;
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+      mix-blend-mode: screen;
+      background: transparent;
+      -webkit-mask-image: radial-gradient(circle closest-side, #000 0%, #000 84%, transparent 96%);
+      mask-image: radial-gradient(circle closest-side, #000 0%, #000 84%, transparent 96%);
+      filter: brightness(calc(1.0 + var(--intensity) * 0.4)) contrast(1.14);
+      will-change: transform;
+    }
+
+    #wheelCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* RIGHT: Voltage Gauge (Circular Arc + Vertical 0-11 kV Scale) */
+    .voltage-visuals {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+      min-height: 170px;
+    }
+
+    .volt-arc-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 220px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+    }
+
+    .volt-arc-wrap svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+
+    .volt-arc-center {
+      position: absolute;
+      inset: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 28px;
-      background:
-        radial-gradient(circle at center, rgba(244, 193, 90, 0.28) 0%, rgba(184, 41, 30, 0.16) 36%, rgba(5, 3, 7, 0.96) 76%);
+    }
+
+    .volt-arc-pct {
+      font-size: clamp(1.3rem, 2.2vw, 2rem);
+      font-weight: 900;
+      color: var(--gold-core);
+      text-shadow: 0 0 16px rgba(244, 193, 90, 0.78);
+    }
+
+    .volt-arc-sub {
+      font-size: 0.62rem;
+      letter-spacing: 0.16em;
+      color: var(--electric-cyan);
+      font-weight: 700;
+    }
+
+    .volt-pillar-wrap {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      height: 100%;
+      max-height: 210px;
+      min-height: 150px;
+    }
+
+    .volt-pillar {
+      position: relative;
+      width: 22px;
+      border-radius: 999px;
+      background: rgba(2, 4, 12, 0.96);
+      border: 1px solid rgba(244, 193, 90, 0.45);
+      overflow: hidden;
+      padding: 2px;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .volt-pillar-fill {
+      width: 100%;
+      height: 0%;
+      border-radius: 999px;
+      background: linear-gradient(0deg, #b8291e 0%, #ff6a2b 32%, #f4c15a 72%, #fff6d1 100%);
+      box-shadow: 0 0 18px rgba(244, 193, 90, 0.9);
+      transition: height 0.14s linear;
+    }
+
+    .volt-scale {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 2px 0;
+      white-space: nowrap;
+    }
+
+    /* Bottom Compact Live Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: clamp(8px, 1.2vw, 14px);
+    }
+
+    .stat-tile {
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(8, 12, 26, 0.82), rgba(4, 6, 14, 0.88));
+      border: 1px solid rgba(244, 193, 90, 0.28);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 2px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .stat-tile:hover {
+      border-color: rgba(0, 229, 255, 0.6);
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.18);
+    }
+
+    .stat-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .stat-val {
+      font-size: clamp(0.95rem, 1.4vw, 1.3rem);
+      font-weight: 800;
+      color: var(--gold-core);
+      text-shadow: 0 0 12px rgba(244, 193, 90, 0.55);
+      white-space: nowrap;
+    }
+
+    .stat-val.cyan {
+      color: var(--electric-cyan);
+      text-shadow: 0 0 12px rgba(0, 229, 255, 0.55);
+    }
+
+    /* =========================================================================
+       STAGE 1: THRESHOLD COUNTDOWN OVERLAY (BUILDS UP OVER INTENSIFYING DRAGON)
+       ========================================================================= */
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      padding-top: calc(24px + 10.5vh);
+      background: radial-gradient(circle at 50% 60%, rgba(0, 0, 0, 0.08) 0%, rgba(2, 4, 12, 0.42) 55%, rgba(0, 0, 0, 0.72) 100%);
       opacity: 0;
       pointer-events: none;
       transform: scale(1.04);
@@ -552,67 +1200,53 @@
       transform: scale(1);
     }
 
-    #countdownCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-
-    .cd-content {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: clamp(10px, 2vh, 22px);
-    }
-
     .cd-badge {
-      padding: 8px 26px;
+      position: fixed;
+      top: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 22px;
       border-radius: 999px;
-      border: 1.5px solid var(--gold-bright);
-      background: rgba(244, 193, 90, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(4, 6, 14, 0.85);
       color: var(--gold-core);
-      font-size: clamp(0.85rem, 1.35vw, 1.2rem);
+      font-size: clamp(0.76rem, 1.1vw, 1rem);
       font-weight: 800;
-      letter-spacing: 0.28em;
-      box-shadow: 0 0 30px rgba(244, 193, 90, 0.6);
+      letter-spacing: 0.22em;
     }
 
-    .cd-headline {
-      font-size: clamp(2rem, 4.5vw, 4.4rem);
-      font-weight: 800;
-      letter-spacing: 0.18em;
-      color: var(--pure-white);
-      text-shadow:
-        0 0 24px rgba(244, 193, 90, 0.9),
-        0 0 54px rgba(0, 229, 255, 0.72);
-    }
-
-    .cd-number-ring {
-      width: min(44vh, 44vw, 340px);
-      height: min(44vh, 44vw, 340px);
+    .cd-ring {
+      width: min(32vh, 22vw, 240px);
+      height: min(32vh, 22vw, 240px);
       border-radius: 50%;
       display: grid;
       place-items: center;
-      background: radial-gradient(circle, rgba(244, 193, 90, 0.24), rgba(10, 7, 15, 0.9) 72%);
-      border: 3px solid var(--gold-bright);
-      box-shadow:
-        0 0 54px rgba(244, 193, 90, 0.72),
-        0 0 96px rgba(217, 72, 31, 0.42),
-        inset 0 0 40px rgba(255, 243, 196, 0.28);
+      background: radial-gradient(circle, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.45) 68%, transparent 100%);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 32px rgba(0, 0, 0, 0.85);
+    }
+
+    .cd-caption {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: clamp(0.95rem, 1.6vw, 1.4rem);
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(0, 0, 0, 0.95);
+      white-space: nowrap;
     }
 
     .cd-number {
-      font-size: clamp(6rem, 16vh, 11.5rem);
+      font-size: clamp(5rem, 13vh, 9.5rem);
       font-weight: 900;
       line-height: 1;
       color: var(--gold-core);
       text-shadow:
         0 0 26px rgba(244, 193, 90, 0.95),
-        0 0 64px rgba(0, 229, 255, 0.75);
+        0 0 64px rgba(0, 229, 255, 0.72);
     }
 
     .cd-number.pulse {
@@ -620,31 +1254,70 @@
     }
 
     @keyframes cdTick {
-      0% { transform: scale(1.26); }
-      100% { transform: scale(1); }
+      0% {
+        transform: scale(1.28);
+      }
+
+      100% {
+        transform: scale(1);
+      }
     }
 
-    .cd-metrics {
-      font-size: clamp(0.95rem, 1.5vw, 1.4rem);
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      color: var(--electric-cyan);
+    .cd-caption {
+      margin-top: 18px;
+      font-size: clamp(1.1rem, 2.2vw, 2rem);
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: #ffffff;
+      text-shadow: 0 0 24px rgba(244, 193, 90, 0.88);
     }
 
     /* =========================================================================
-       FULL-SCREEN VIDEO PLAYBACK STAGE
+       STAGE 2: GOLDEN ENERGY EXPLOSION & FLASH
        ========================================================================= */
+    .flash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 48;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 60%, rgba(0, 0, 0, 0.96) 0%, rgba(2, 3, 8, 0.92) 48%, rgba(0, 0, 0, 0.85) 100%);
+    }
+
+    .flash-overlay.boom {
+      animation: energyBoom 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes energyBoom {
+      0% { opacity: 0; transform: scale(0.85); }
+      28% { opacity: 0.88; transform: scale(1.0); }
+      65% { opacity: 0.55; transform: scale(1.03); }
+      100% { opacity: 0; transform: scale(1.06); }
+    }
+
+    #explosionCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 49;
+      pointer-events: none;
+    }
+
+    /* =========================================================================
+       STAGE 3: FULL-SCREEN LAUNCH VIDEO REVEAL
+       ========================================================================= */
+    /* Stage 3 & 4: Deep Black Void -> Controlled Video Expansion From Center */
     .video-stage {
       position: fixed;
       inset: 0;
       z-index: 40;
-      background: #000000;
+      background: transparent;
       display: flex;
       align-items: center;
       justify-content: center;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.4s ease;
     }
 
     body.phase-video .video-stage {
@@ -658,6 +1331,14 @@
       object-fit: contain;
       background: #000000;
       display: block;
+      clip-path: circle(0% at 50% 60%);
+      opacity: 0;
+      will-change: clip-path, opacity;
+    }
+
+    body.video-playing-full #revealVideo {
+      opacity: 1 !important;
+      clip-path: circle(150% at 50% 50%) !important;
     }
 
     .blank-video-placeholder {
@@ -693,34 +1374,33 @@
       position: fixed;
       bottom: 24px;
       right: 24px;
-      z-index: 45;
+      z-index: 55;
     }
 
-    /* =========================================================================
-       FINAL ELECT-ERA 2K27 LOGO SCREEN
-       ========================================================================= */
+    /* Post-Video Screen: Pure Empty Black Space (No text, no logo, no UI) */
     .final-screen {
       position: fixed;
       inset: 0;
-      z-index: 30;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 4vh 4vw;
-      text-align: center;
-      background:
-        radial-gradient(circle at 50% 46%, rgba(244, 193, 90, 0.26) 0%, rgba(18, 12, 22, 0.96) 55%, #040307 100%);
+      z-index: 45;
+      background: #000000;
       opacity: 0;
       pointer-events: none;
-      transform: scale(0.95);
-      transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: opacity 0.6s ease;
     }
 
     body.phase-final .final-screen {
       opacity: 1;
       pointer-events: auto;
-      transform: scale(1);
+    }
+
+    body.phase-final .utility-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #finalCanvas,
+    .final-content {
+      display: none !important;
     }
 
     #finalCanvas {
@@ -737,78 +1417,84 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(14px, 2.2vh, 24px);
+      gap: clamp(14px, 2.2vh, 22px);
       max-width: 1200px;
     }
 
     .final-kicker {
-      padding: 8px 28px;
+      padding: 8px 26px;
       border-radius: 999px;
       border: 1px solid var(--gold-bright);
-      background: rgba(244, 193, 90, 0.16);
-      font-size: clamp(0.76rem, 1.15vw, 1.05rem);
+      background: rgba(244, 193, 90, 0.14);
+      font-size: clamp(0.76rem, 1.1vw, 1rem);
       font-weight: 800;
       letter-spacing: 0.28em;
       color: var(--gold-core);
-      box-shadow: 0 0 28px rgba(244, 193, 90, 0.45);
+      box-shadow: 0 0 28px rgba(244, 193, 90, 0.42);
     }
 
-    .logo-frame {
-      width: min(60vw, 46vh, 450px);
-      aspect-ratio: 16 / 9;
-      min-height: 195px;
-      border-radius: 22px;
+    .final-logo-wrap {
+      width: min(56vw, 40vh, 420px);
+      aspect-ratio: 1 / 1;
       display: grid;
       place-items: center;
-      padding: 18px;
-      background: radial-gradient(circle, rgba(244, 193, 90, 0.18) 0%, rgba(10, 7, 15, 0.92) 76%);
-      border: 1.5px solid rgba(244, 193, 90, 0.85);
-      box-shadow:
-        0 0 64px rgba(244, 193, 90, 0.48),
-        0 0 90px rgba(0, 229, 255, 0.22),
-        inset 0 0 38px rgba(244, 193, 90, 0.22);
+      position: relative;
     }
 
-    .logo-frame img {
+    .final-wheel-crest {
+      width: 90%;
+      height: 90%;
+      object-fit: contain;
+      mix-blend-mode: screen;
+      animation: slowFinalSpin 28s linear infinite;
+      filter: drop-shadow(0 0 36px rgba(244, 193, 90, 0.78));
+    }
+
+    @keyframes slowFinalSpin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .final-logo-wrap img.custom-logo {
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
-    }
-
-    .final-emblem svg {
-      width: clamp(115px, 19vh, 180px);
-      height: clamp(115px, 19vh, 180px);
-      filter: drop-shadow(0 0 24px rgba(244, 193, 90, 0.92));
+      filter: drop-shadow(0 0 32px rgba(244, 193, 90, 0.65));
     }
 
     .final-title {
-      font-size: clamp(3rem, 7.6vw, 7rem);
-      font-weight: 800;
+      font-size: clamp(2.6rem, 7vw, 6.2rem);
+      font-weight: 900;
       letter-spacing: 0.22em;
       line-height: 1;
       color: var(--gold-core);
       text-shadow:
         0 0 24px rgba(244, 193, 90, 0.95),
-        0 0 60px rgba(255, 106, 43, 0.55);
+        0 0 60px rgba(255, 106, 43, 0.5);
     }
 
     .final-horizon {
-      width: min(56vw, 620px);
+      width: min(56vw, 600px);
       height: 1.5px;
       background: linear-gradient(90deg, transparent, var(--electric-cyan), var(--gold-core), var(--electric-cyan), transparent);
       box-shadow: 0 0 18px rgba(244, 193, 90, 0.85);
     }
 
     .final-sub {
-      font-size: clamp(0.92rem, 1.55vw, 1.45rem);
+      font-size: clamp(0.88rem, 1.45vw, 1.35rem);
       font-weight: 700;
-      letter-spacing: 0.32em;
+      letter-spacing: 0.3em;
       color: var(--electric-cyan);
     }
 
     .final-chips {
       display: flex;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
       justify-content: center;
     }
@@ -816,198 +1502,288 @@
     .final-chip {
       padding: 8px 18px;
       border-radius: 999px;
-      border: 1px solid rgba(244, 193, 90, 0.52);
-      background: rgba(12, 8, 18, 0.88);
-      font-size: clamp(0.78rem, 1.05vw, 0.98rem);
+      border: 1px solid rgba(244, 193, 90, 0.5);
+      background: rgba(8, 12, 26, 0.86);
+      font-size: clamp(0.74rem, 1vw, 0.92rem);
       font-weight: 700;
-      color: var(--pure-white);
+      color: var(--text-main);
+    }
+
+    /* =========================================================================
+       RESPONSIVE DESIGN (Tablets, Laptops, Smaller Screens)
+       ========================================================================= */
+    @media (max-width: 1024px) {
+
+      html,
+      body {
+        overflow-y: auto;
+      }
+
+      .dashboard-screen {
+        position: relative;
+        min-height: 100vh;
+        height: auto;
+        overflow-y: auto;
+      }
+
+      .dash-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .wheel-stage {
+        order: -1;
+        min-height: 260px;
+      }
+
+      .wheel-assembly {
+        width: min(72vw, 310px);
+        height: min(72vw, 310px);
+      }
+
+      .hud-panel {
+        max-height: none;
+      }
+
+      .telemetry-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .telemetry-strip .stat-tile:last-child {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .scanner-header {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+
+      .qr-hero {
+        width: min(82vw, 320px);
+        height: min(82vw, 320px);
+      }
+
+      .dash-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
     }
   </style>
 </head>
-<body class="phase-qr">
-  <canvas id="realmCanvas" aria-hidden="true"></canvas>
-  <div class="vignette" aria-hidden="true"></div>
-  <div class="throne-frame" aria-hidden="true"></div>
 
-  <div class="stage-arm-bar">
-    <button type="button" class="arm-btn" id="armBtn">Arm Orchestral Audio &amp; Fullscreen</button>
-    <button type="button" class="arm-btn" id="muteBgBtn" hidden>Mute Score</button>
+<body class="ui-scanner phase-qr">
+  <!-- Layered Cinematic Backgrounds -->
+  <div class="bg-base" aria-hidden="true"></div>
+  <div class="dragon-layer" id="dragonLayer" aria-hidden="true">
+    <img class="dragon-img" id="dragonImg" src="/assets/dragon-bg.jpg" alt="">
+    <img class="hand-layer left" id="handLeft" src="/assets/dragon-bg.jpg" alt="">
+    <img class="hand-layer right" id="handRight" src="/assets/dragon-bg.jpg" alt="">
+    <div class="dragon-wing-aura"></div>
+    <div class="hand-glow left"></div>
+    <div class="hand-glow right"></div>
+    <div class="dragon-eyes" id="dragonEyes">
+      <div class="dragon-eye left"></div>
+      <div class="dragon-eye right"></div>
+    </div>
+  </div>
+  <canvas id="ambientCanvas" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Subtle Floating Audio / Fullscreen Controls -->
+  <div class="utility-bar">
+    <button type="button" class="util-btn" id="armBtn">Audio &amp; Fullscreen</button>
+    <button type="button" class="util-btn" id="muteBgBtn" hidden>Mute Score</button>
   </div>
 
   <!-- =========================================================================
-       MAIN STAGE SCREEN: GAME OF WHEEL x EEE
+       PAGE 1: DEDICATED QR SCANNER SCREEN (INITIAL VIEW)
        ========================================================================= -->
-  <div class="stage-shell">
-    <header class="stage-header">
-      <div class="brand-stack">
-        <h1 class="brand-title fantasy-title">ELECT-ERA 2K27 &middot; GAME OF WHEEL</h1>
-        <div class="brand-sub fantasy-title">House of Power &amp; The Eternal Wheel · Dept. of EEE</div>
+  <section class="scanner-screen" id="scannerScreen" aria-label="QR Scanner Audience Connection">
+    <header class="scanner-header">
+      <div class="scanner-brand">
+        <h1 class="scanner-title fantasy-font">ELECT-ERA 2K27</h1>
+        <div class="scanner-sub fantasy-font">Dept. of EEE · Digital Logo Launch</div>
       </div>
-      <div class="header-status">
-        <div class="phase-pill fantasy-title" id="phasePill">SUMMONING GENERATORS</div>
-        <div class="ws-dot" id="wsDot" title="WebSocket Status"></div>
+
+      <div class="device-counter-pill" aria-live="polite">
+        <span class="live-dot" id="scannerWsDot" aria-hidden="true"></span>
+        <span class="counter-label">Connected Devices:</span>
+        <span class="counter-num tech-num" id="scannerDeviceCount">0</span>
       </div>
     </header>
 
-    <main class="arena-grid">
-      <!-- Left Column: Frequency + Sync Progress + Houses of the Grid -->
-      <section class="telemetry-col" aria-label="Grid Frequency and Synchronization">
-        <div class="panel">
-          <div class="panel-label">Grid Frequency</div>
-          <div class="big-readout">
-            <span class="big-num mono-num" id="freqValue">0.0</span>
-            <span class="big-unit">Hz</span>
+    <main class="qr-hero">
+      <canvas id="qrRingCanvas" aria-hidden="true"></canvas>
+      <div class="qr-portal">
+        <img id="qrImg" alt="Scan QR code to connect your mobile buzzer">
+        <div class="qr-error-msg" id="qrErrorMsg" hidden></div>
+      </div>
+    </main>
+
+    <footer class="scanner-footer">
+      <div class="scan-instruction fantasy-font">Scan to Connect Your Mobile Generator</div>
+      <div class="url-pill tech-num" id="qrUrlPill">Resolving Public URL...</div>
+      <button type="button" class="enter-btn" id="enterDashBtn">Enter Dashboard</button>
+    </footer>
+  </section>
+
+  <!-- =========================================================================
+       PAGE 2: MAIN DRAGON POWER GENERATION DASHBOARD
+       ========================================================================= -->
+  <div class="dashboard-screen" id="dashboardScreen" aria-label="Dragon Power Generation Dashboard">
+    <header class="dash-header">
+      <div class="dash-brand">
+        <h1 class="dash-title fantasy-font">ELECT-ERA 2K27</h1>
+        <div class="dash-sub fantasy-font">Game of Wheel · Live Audience Power Generation</div>
+      </div>
+
+      <div class="dash-header-right">
+        <span class="dragon-stage-tag tech-num" id="dragonStageTag">STAGE 1 · CALM</span>
+        <button type="button" class="back-qr-btn" id="backQrBtn" title="Show QR Scanner">QR Seal</button>
+        <div class="status-badge fantasy-font" id="statusBadge">
+          <span class="live-dot" id="dashWsDot" aria-hidden="true"></span>
+          <span id="phasePill">AWAITING TAPS</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="dash-grid">
+      <!-- LEFT: Real-Time SCADA Frequency-vs-Time Monitoring Graph -->
+      <section class="hud-panel" aria-label="Real-Time Frequency Monitor">
+        <div class="hud-head">
+          <span class="hud-kicker">Current Frequency</span>
+          <div class="hud-value-row">
+            <span class="hud-value cyan tech-num" id="freqValue">0.0</span>
+            <span class="hud-unit">Hz</span>
           </div>
-          <div class="meter-track">
-            <div class="meter-fill" id="freqBar"></div>
-          </div>
-          <div class="meter-ticks mono-num">
-            <span>0 Hz</span>
-            <span>25 Hz</span>
-            <span>50 Hz LOCK</span>
-          </div>
+          <span class="hud-target tech-num">TARGET FREQUENCY: 50 Hz</span>
         </div>
 
-        <div class="panel">
-          <div class="panel-label">Synchronization Progress</div>
-          <div class="big-readout">
-            <span class="big-num cyan mono-num" id="syncPct">0</span>
-            <span class="big-unit">%</span>
+        <div class="ecg-frame">
+          <div class="scada-live-pill tech-num">
+            <span class="scada-live-dot" aria-hidden="true"></span>
+            LIVE · 0–50 Hz TREND
           </div>
-          <div class="meter-track">
-            <div class="meter-fill" id="syncBar"></div>
-          </div>
+          <canvas id="ecgCanvas" aria-label="Real-time frequency versus time monitoring graph"></canvas>
         </div>
 
-        <div class="panel houses-panel">
-          <div class="panel-label">Wardens of the Grid</div>
-          <div class="guardian-card" id="guardianStorm">
-            <!-- Lady Voltarya: Storm-Weaver Silhouette Crest -->
-            <svg class="guardian-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <circle cx="32" cy="32" r="29" fill="#0b162c" stroke="#00e5ff" stroke-width="2"/>
-              <path d="M20 48c2-9 6-14 12-14s10 5 12 14" fill="#1a75ff" opacity="0.7"/>
-              <circle cx="32" cy="24" r="7" fill="#fff3c4"/>
-              <path d="M22 20l4-7 6 4 6-4 4 7" stroke="#f4c15a" stroke-width="2" stroke-linejoin="round"/>
-              <path d="M47 13l-6 11h5l-4 10" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            <div class="guardian-info">
-              <span class="guardian-name fantasy-title">Lady Voltarya</span>
-              <span class="guardian-role">Storm-Weaver · Turbine Conduit</span>
-            </div>
+        <div class="mini-bar-wrap">
+          <div class="mini-bar-meta tech-num">
+            <span>SYNCHRONIZATION</span>
+            <span id="syncBarLabel">0%</span>
           </div>
-
-          <div class="guardian-card" id="guardianPyre">
-            <!-- Lord Ignis Coil: Ember-Smith Crest -->
-            <svg class="guardian-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <circle cx="32" cy="32" r="29" fill="#220c09" stroke="#f4c15a" stroke-width="2"/>
-              <path d="M20 48c2-9 6-14 12-14s10 5 12 14" fill="#b8291e" opacity="0.8"/>
-              <path d="M24 25c0-6 4-11 8-13 4 2 8 7 8 13 0 5-3.5 8-8 8s-8-3-8-8z" fill="#ff6a2b"/>
-              <circle cx="32" cy="25" r="4" fill="#fff3c4"/>
-            </svg>
-            <div class="guardian-info">
-              <span class="guardian-name fantasy-title">Lord Ignis Coil</span>
-              <span class="guardian-role">Ember-Smith · Thermal Core</span>
-            </div>
+          <div class="mini-bar-track">
+            <div class="mini-bar-fill" id="syncBar"></div>
           </div>
-        </div>
-      </section>
-
-      <!-- Centerpiece: Giant Rotating Golden Wheel of Power + Scannable QR -->
-      <section class="wheel-center-stage" aria-label="Scan QR to Connect Virtual Generator">
-        <canvas id="wheelCanvas" aria-hidden="true"></canvas>
-        <div class="qr-portal" id="qrPortal">
-          <img id="qrImg" alt="Scan QR code to enter the Game of Wheel and connect your virtual generator">
-          <div class="qr-error-msg" id="qrErrorMsg" hidden></div>
         </div>
       </section>
 
-      <!-- Right Column: Connected & Active Generators + Voltage + Wardens + Oscilloscope -->
-      <section class="telemetry-col" aria-label="Connected Generators and Grid Voltage">
-        <div class="panel">
-          <div class="panel-label">Connected Generators</div>
-          <div class="big-readout">
-            <span class="big-num cyan mono-num" id="genCount">0</span>
-            <span class="big-unit">SCANNED</span>
+      <!-- CENTER: Animated Golden Energy Generation Wheel (Over Dragon Chest) -->
+      <section class="wheel-stage" aria-label="Central Golden Energy Wheel">
+        <div class="wheel-assembly">
+          <div class="wheel-core-glow" aria-hidden="true"></div>
+          <img class="golden-wheel-img" id="goldenWheelImg" src="/assets/golden-wheel.jpg" alt="Golden Energy Wheel">
+          <canvas id="wheelCanvas" aria-hidden="true"></canvas>
+        </div>
+      </section>
+
+      <!-- RIGHT: Voltage Monitoring (0 - 11 kV) -->
+      <section class="hud-panel" aria-label="Voltage Monitoring">
+        <div class="hud-head">
+          <span class="hud-kicker">Grid Voltage</span>
+          <div class="hud-value-row">
+            <span class="hud-value tech-num" id="voltKvValue">0.00</span>
+            <span class="hud-unit">kV</span>
           </div>
-          <div class="panel-label" style="margin-top: 10px;">Active Generators</div>
-          <div class="big-readout">
-            <span class="big-num mono-num" id="activeGenCount">0</span>
-            <span class="big-unit">TAPPED</span>
-          </div>
+          <span class="hud-target tech-num">TARGET VOLTAGE: 11 kV</span>
         </div>
 
-        <div class="panel">
-          <div class="panel-label">Grid Voltage</div>
-          <div class="big-readout">
-            <span class="big-num mono-num" id="voltValue">0</span>
-            <span class="big-unit">V</span>
-          </div>
-          <div class="meter-track">
-            <div class="meter-fill" id="voltBar"></div>
-          </div>
-          <div class="meter-ticks mono-num">
-            <span>0 V</span>
-            <span>5.5 kV</span>
-            <span>11,000 V</span>
-          </div>
-        </div>
-
-        <div class="panel houses-panel">
-          <div class="guardian-card" id="guardianIron">
-            <!-- Ser Tesla of the Spire: Iron-Grid Sentinel -->
-            <svg class="guardian-crest" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <circle cx="32" cy="32" r="29" fill="#12141c" stroke="#c99233" stroke-width="2"/>
-              <path d="M22 48l10-32 10 32" stroke="#f4c15a" stroke-width="2.2"/>
-              <path d="M24 38h16M26 30h12M28 22h8" stroke="#00e5ff" stroke-width="1.8"/>
+        <div class="voltage-visuals">
+          <div class="volt-arc-wrap">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <defs>
+                <linearGradient id="voltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ff6a2b" />
+                  <stop offset="50%" stop-color="#f4c15a" />
+                  <stop offset="100%" stop-color="#fff4c8" />
+                </linearGradient>
+              </defs>
+              <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(244,193,90,0.16)" stroke-width="14" />
+              <circle cx="100" cy="100" r="68" fill="none" stroke="rgba(0,229,255,0.2)" stroke-width="2"
+                stroke-dasharray="6 6" />
+              <circle id="voltArcCircle" cx="100" cy="100" r="82" fill="none" stroke="url(#voltGrad)" stroke-width="14"
+                stroke-linecap="round" stroke-dasharray="515.22" stroke-dashoffset="515.22"
+                style="filter: drop-shadow(0 0 10px rgba(244,193,90,0.85)); transition: stroke-dashoffset 0.14s linear;" />
             </svg>
-            <div class="guardian-info">
-              <span class="guardian-name fantasy-title">Ser Tesla</span>
-              <span class="guardian-role">Iron-Grid Warden · 11 kV Spire</span>
+            <div class="volt-arc-center">
+              <div class="volt-arc-pct tech-num" id="voltPct">0%</div>
+              <div class="volt-arc-sub fantasy-font">Power Output</div>
             </div>
           </div>
 
-          <div class="scope-panel">
-            <div class="panel-label" style="margin-bottom: 4px;">3-Phase Arcane Harmonics</div>
-            <div class="scope-wrap">
-              <canvas id="scopeCanvas" aria-hidden="true"></canvas>
+          <div class="volt-pillar-wrap">
+            <div class="volt-pillar">
+              <div class="volt-pillar-fill" id="voltPillarFill"></div>
             </div>
+            <div class="volt-scale tech-num">
+              <span>11 kV</span>
+              <span>8 kV</span>
+              <span>5.5 kV</span>
+              <span>3 kV</span>
+              <span>0 kV</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mini-bar-wrap">
+          <div class="mini-bar-meta tech-num">
+            <span>RAW BUS</span>
+            <span id="voltRawLabel">0 V</span>
+          </div>
+          <div class="mini-bar-track">
+            <div class="mini-bar-fill" id="voltBar"
+              style="background: linear-gradient(90deg, #b8291e, #ff6a2b, #f4c15a, #fff4c8);"></div>
           </div>
         </div>
       </section>
     </main>
-
-    <footer class="stage-footer">
-      <div class="scan-cta fantasy-title">Scan the Seal to Forge Your Generator &amp; Awaken the Wheel</div>
-      <div class="url-pill mono-num" id="qrUrlPill">Resolving Public HTTPS URL...</div>
-    </footer>
   </div>
 
   <!-- =========================================================================
-       AUTOMATIC 10-SECOND COUNTDOWN OVERLAY (50.0 Hz LOCKED)
+       STAGE 1: DRAMATIC 10-SECOND COUNTDOWN (10 -> 1 -> IGNITION!)
        ========================================================================= -->
   <section class="countdown-overlay" id="countdownOverlay" aria-live="assertive">
-    <canvas id="countdownCanvas" aria-hidden="true"></canvas>
-    <div class="cd-content">
-      <div class="cd-badge fantasy-title">● 50.0 Hz · 11,000 V · 100% LOCKED ●</div>
-      <h2 class="cd-headline fantasy-title">GRID SUCCESSFULLY SYNCHRONIZED</h2>
-      <div class="cd-number-ring">
-        <div class="cd-number mono-num" id="cdNumber">10</div>
-      </div>
-      <div class="cd-metrics mono-num">THE WHEEL OF POWER IGNITES &mdash; PREPARE FOR REVEAL</div>
+    <div class="cd-badge fantasy-font">● 50.0 Hz · 11.00 kV LOCKED ●</div>
+    <div class="cd-ring">
+      <div class="cd-number tech-num" id="cdNumber">10</div>
     </div>
+    <div class="cd-caption fantasy-font" id="cdCaption">Maximum Energy Reached · Ignition Imminent</div>
   </section>
 
+  <!-- Deep Black Void Layer (Controlled by 7.5s Climax State Machine) -->
+  <div class="black-void" id="blackVoid" aria-hidden="true"></div>
+
   <!-- =========================================================================
-       AUTOMATIC FULL-SCREEN LAUNCH VIDEO
+       STAGE 2: GOLDEN ENERGY EXPLOSION & FLASH
+       ========================================================================= -->
+  <div class="flash-overlay" id="flashOverlay" aria-hidden="true"></div>
+  <canvas id="explosionCanvas" aria-hidden="true"></canvas>
+
+  <!-- =========================================================================
+       STAGE 3: FULL-SCREEN LAUNCH VIDEO REVEAL
        ========================================================================= -->
   <section class="video-stage" id="videoStage" aria-label="Launch Video">
     <video id="revealVideo" playsinline preload="none"></video>
     <div class="blank-video-placeholder" id="blankVideoPlaceholder" hidden>
-      <div class="blank-video-title fantasy-title">Launch Video Stage (Blank Placeholder)</div>
-      <div class="blank-video-sub mono-num">Place your MP4 at public/video/reveal.mp4 &mdash; advancing to final logo...</div>
+      <div class="blank-video-title fantasy-font">Launch Video Stage (Placeholder)</div>
+      <div class="blank-video-sub tech-num">Place your MP4 at public/video/reveal.mp4 &mdash; advancing to final logo...
+      </div>
     </div>
     <div class="video-unmute-wrap">
-      <button type="button" class="arm-btn" id="unmuteBtn" hidden>Click to Unmute Video</button>
+      <button type="button" class="util-btn" id="unmuteBtn" hidden style="opacity: 1;">Click to Unmute Video</button>
     </div>
   </section>
 
@@ -1017,34 +1793,18 @@
   <section class="final-screen" id="finalScreen" aria-live="polite">
     <canvas id="finalCanvas" aria-hidden="true"></canvas>
     <div class="final-content">
-      <div class="final-kicker fantasy-title">● Game of Wheel · 50.0 Hz Pattern Locked ●</div>
-      <div class="logo-frame">
-        <div class="final-emblem" id="fallbackEmblem">
-          <svg viewBox="0 0 180 180" fill="none" aria-hidden="true">
-            <circle cx="90" cy="90" r="80" stroke="#c99233" stroke-width="5" stroke-dasharray="14 4"/>
-            <circle cx="90" cy="90" r="68" stroke="#00e5ff" stroke-width="2" stroke-dasharray="8 6"/>
-            <circle cx="90" cy="90" r="54" stroke="#fff3c4" stroke-width="1.5" opacity="0.8"/>
-            <g stroke="#f4c15a" stroke-width="2.4" opacity="0.85">
-              <line x1="90" y1="14" x2="90" y2="34"/>
-              <line x1="148" y1="44" x2="132" y2="57"/>
-              <line x1="162" y1="106" x2="143" y2="102"/>
-              <line x1="122" y1="157" x2="114" y2="139"/>
-              <line x1="58" y1="157" x2="66" y2="139"/>
-              <line x1="18" y1="106" x2="37" y2="102"/>
-              <line x1="32" y1="44" x2="48" y2="57"/>
-            </g>
-            <path d="M99 42L62 96h28l-10 42 38-54H90l9-42z" fill="#fff3c4" stroke="#00e5ff" stroke-width="2" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <img id="customLogoImg" alt="ELECT-ERA 2K27 Official Logo" hidden>
+      <div class="final-kicker fantasy-font">● 50.0 Hz · 11.00 kV Pattern Locked ●</div>
+      <div class="final-logo-wrap">
+        <img class="final-wheel-crest" id="fallbackEmblem" src="/assets/golden-wheel.jpg" alt="ELECT-ERA 2K27 Emblem">
+        <img class="custom-logo" id="customLogoImg" alt="ELECT-ERA 2K27 Official Logo" hidden>
       </div>
-      <div class="final-title fantasy-title">ELECT-ERA 2K27</div>
+      <div class="final-title fantasy-font">ELECT-ERA 2K27</div>
       <div class="final-horizon" aria-hidden="true"></div>
-      <div class="final-sub fantasy-title">Department of EEE · Game of Wheel</div>
-      <div class="final-chips mono-num">
+      <div class="final-sub fantasy-font">Department of EEE · Game of Wheel</div>
+      <div class="final-chips tech-num">
         <div class="final-chip">50.0 Hz SYNCHRONIZED</div>
-        <div class="final-chip">11,000 V LOCKED</div>
-        <div class="final-chip"><span id="finalGenCount">0</span> VIRTUAL GENERATORS</div>
+        <div class="final-chip">11.00 kV LOCKED</div>
+        <div class="final-chip"><span id="finalGenCount">0</span> DEVICES</div>
       </div>
     </div>
   </section>
@@ -1055,67 +1815,176 @@
 
       const MAX_FREQ = 50.0;
       const MAX_VOLT = 11000;
+      const ARC_CIRCUMFERENCE = 2 * Math.PI * 82; // 515.22
 
       const body = document.body;
       const armBtn = document.getElementById('armBtn');
-      const muteBgBtn = document.getElementById('muteBgBtn');
+      const enterDashBtn = document.getElementById('enterDashBtn');
+      const backQrBtn = document.getElementById('backQrBtn');
+
       const qrImg = document.getElementById('qrImg');
       const qrErrorMsg = document.getElementById('qrErrorMsg');
       const qrUrlPill = document.getElementById('qrUrlPill');
-      const phasePill = document.getElementById('phasePill');
-      const wsDot = document.getElementById('wsDot');
+      const scannerWsDot = document.getElementById('scannerWsDot');
+      const dashWsDot = document.getElementById('dashWsDot');
+      const scannerDeviceCount = document.getElementById('scannerDeviceCount');
 
+      const phasePill = document.getElementById('phasePill');
+      const statusBadge = document.getElementById('statusBadge');
+      const dragonStageTag = document.getElementById('dragonStageTag');
       const freqValue = document.getElementById('freqValue');
-      const freqBar = document.getElementById('freqBar');
-      const syncPct = document.getElementById('syncPct');
+      const syncBarLabel = document.getElementById('syncBarLabel');
       const syncBar = document.getElementById('syncBar');
+      const voltKvValue = document.getElementById('voltKvValue');
+      const voltRawLabel = document.getElementById('voltRawLabel');
+      const voltBar = document.getElementById('voltBar');
+      const voltArcCircle = document.getElementById('voltArcCircle');
+      const voltPct = document.getElementById('voltPct');
+      const voltPillarFill = document.getElementById('voltPillarFill');
+
       const genCount = document.getElementById('genCount');
       const activeGenCount = document.getElementById('activeGenCount');
-      const voltValue = document.getElementById('voltValue');
-      const voltBar = document.getElementById('voltBar');
-
-      const guardianStorm = document.getElementById('guardianStorm');
-      const guardianPyre = document.getElementById('guardianPyre');
-      const guardianIron = document.getElementById('guardianIron');
+      const tapCountEl = document.getElementById('tapCount');
+      const genStatusText = document.getElementById('genStatusText');
+      const syncPct = document.getElementById('syncPct');
+      const goldenWheelImg = document.getElementById('goldenWheelImg');
 
       const cdNumber = document.getElementById('cdNumber');
+      const cdCaption = document.getElementById('cdCaption');
+      const dragonLayer = document.getElementById('dragonLayer');
+      const dragonImg = document.getElementById('dragonImg');
+      const dragonEyes = document.getElementById('dragonEyes');
+      const handLeft = document.getElementById('handLeft');
+      const handRight = document.getElementById('handRight');
+      const wheelAssembly = document.querySelector('.wheel-assembly');
+      const blackVoid = document.getElementById('blackVoid');
+      const flashOverlay = document.getElementById('flashOverlay');
       const videoStage = document.getElementById('videoStage');
       const revealVideo = document.getElementById('revealVideo');
       const blankVideoPlaceholder = document.getElementById('blankVideoPlaceholder');
-      const unmuteBtn = document.getElementById('unmuteBtn');
       const customLogoImg = document.getElementById('customLogoImg');
       const fallbackEmblem = document.getElementById('fallbackEmblem');
       const finalGenCount = document.getElementById('finalGenCount');
 
-      const realmCanvas = document.getElementById('realmCanvas');
-      const realmCtx = realmCanvas.getContext('2d');
+      const ambientCanvas = document.getElementById('ambientCanvas');
+      const ambientCtx = ambientCanvas.getContext('2d');
+      const qrRingCanvas = document.getElementById('qrRingCanvas');
+      const qrRingCtx = qrRingCanvas.getContext('2d');
       const wheelCanvas = document.getElementById('wheelCanvas');
       const wheelCtx = wheelCanvas.getContext('2d');
-      const scopeCanvas = document.getElementById('scopeCanvas');
-      const scopeCtx = scopeCanvas.getContext('2d');
-      const countdownCanvas = document.getElementById('countdownCanvas');
-      const countdownCtx = countdownCanvas.getContext('2d');
+      const ecgCanvas = document.getElementById('ecgCanvas');
+      const ecgCtx = ecgCanvas.getContext('2d');
+      const explosionCanvas = document.getElementById('explosionCanvas');
+      const explosionCtx = explosionCanvas.getContext('2d');
       const finalCanvas = document.getElementById('finalCanvas');
       const finalCtx = finalCanvas.getContext('2d');
 
+      // Core Live State (strictly driven by existing backend WebSocket STATE payloads)
       let ws = null;
       let reconnectTimer = null;
       let isFirstConnect = true;
+      let uiMode = 'SCANNER'; // 'SCANNER' (Page 1) | 'DASHBOARD' (Page 2) — ADMIN ONLY switch!
       let phase = 'QR';
       let targetFreq = 0.0;
       let displayFreq = 0.0;
+      let prevServerFreq = 0.0;
+      let serverVoltage = 0;
+      let displayVoltage = 0;
       let users = 0;
       let activeUsers = 0;
+      let totalTaps = 0;
+      let serverTapRate = 0;     // Real-time taps/sec from server sliding window
+      let smoothTapRate = 0;     // Smoothly interpolated tapping rate for wheel physics
+      let prevTotalTaps = 0;
       let countdownVal = 10;
+      let smoothCountdownProg = 0; // Smoothly ramps 0.0 (at 10) -> 1.0 (at 1) for gradual wheel acceleration
+
+      // Smooth animated display counters
+      let animDevices = 0;
+      let animActive = 0;
+      let animTaps = 0;
+
+      // Animation variables
       let wheelAngle = 0;
-      let wavePhase = 0;
+      let qrRingAngle = 0;
       let finalTime = 0;
       let lastFrame = performance.now();
       let mediaInfo = { hasVideo: false, videoUrl: null, hasLogoImage: false, logoUrl: null };
       let blankTimer = null;
+      let boomParticles = [];
+      let shockwaves = [];
+      let wheelSegments = [];
+      let fractureLines = [];
+      let explosionActive = false;
+      let explosionPhaseTime = 0;
+      let revealTriggered = false; // Ensures final reveal sequence triggers strictly once per session
+
+      // Coordinated 7.5s Climax State Machine
+      let climaxActive = false;
+      let climaxTime = 0;
+      let climaxState = 'IDLE';
+      let climaxExplosionFired = false;
+      let climaxDissolveFired = false;
+      let climaxVideoStarted = false;
+      let climaxVideoDone = false;
+      let climaxShake = 0;
+
+      // Real-Time SCADA Frequency-vs-Time Trend Buffer (actual server frequency readings only)
+      const TREND_LEN = 180; // ~30s rolling window at 6 samples/sec
+      const trendData = new Float32Array(TREND_LEN);
+      let trendAccum = 0;
+      let videoPreloadedUrl = '';
+
+      // Parallax on subtle pointer movement
+      window.addEventListener('pointermove', (e) => {
+        if (window.innerWidth <= 1024) return;
+        const nx = (e.clientX / window.innerWidth - 0.5) * -14;
+        const ny = (e.clientY / window.innerHeight - 0.5) * -10;
+        document.documentElement.style.setProperty('--px', `${nx.toFixed(1)}px`);
+        document.documentElement.style.setProperty('--py', `${ny.toFixed(1)}px`);
+      }, { passive: true });
 
       // =========================================================================
-      // Public HTTPS QR Resolution (Never uses localhost/LAN in production)
+      // ADMIN-ONLY NAVIGATION: PAGE 1 (QR SCANNER) <-> PAGE 2 (DRAGON DASHBOARD)
+      // =========================================================================
+      function enterDashboard() {
+        uiMode = 'DASHBOARD';
+        body.classList.remove('ui-scanner');
+        body.classList.add('ui-dashboard');
+        armStageInteraction();
+        // Enter browser fullscreen on this user gesture so the reveal video plays fullscreen automatically
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => { });
+        }
+        // Admin trigger unlocks all 300+ connected student buzzers simultaneously
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send('START_GENERATION');
+        }
+      }
+
+      // Silent admin keyboard shortcut (never displayed on page):
+      // Press Enter on the stage laptop during QR/SYNCING to jump straight to 50.0 Hz & 3s countdown
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || e.repeat) return;
+        if (uiMode !== 'DASHBOARD') return;
+        if (phase !== 'QR' && phase !== 'SYNCING') return;
+        e.preventDefault();
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send('FORCE_THRESHOLD');
+        }
+      });
+
+      function showScanner() {
+        uiMode = 'SCANNER';
+        body.classList.remove('ui-dashboard');
+        body.classList.add('ui-scanner');
+      }
+
+      enterDashBtn.addEventListener('click', enterDashboard);
+      backQrBtn.addEventListener('click', showScanner);
+
+      // =========================================================================
+      // Public HTTPS QR Resolution (Preserves existing /api/info & /qr.svg)
       // =========================================================================
       async function refreshNetworkInfo() {
         try {
@@ -1141,10 +2010,10 @@
             qrUrlPill.textContent = info.qrOrigin;
           } else {
             qrUrlPill.classList.add('warn');
-            qrUrlPill.textContent = `${info.qrOrigin} (Local Rehearsal — Deploy to Render for Mobile Data)`;
+            qrUrlPill.textContent = `${info.qrOrigin} (Local Rehearsal)`;
           }
           return;
-        } catch (_err) {}
+        } catch (_err) { }
 
         qrUrlPill.textContent = window.location.origin;
         qrImg.src = `/qr.svg?url=${encodeURIComponent(window.location.origin)}`;
@@ -1163,8 +2032,16 @@
               customLogoImg.hidden = true;
               fallbackEmblem.hidden = false;
             }
+
+            // Preload existing launch video early so there is zero black-screen delay at reveal
+            if (mediaInfo.hasVideo && mediaInfo.videoUrl && videoPreloadedUrl !== mediaInfo.videoUrl) {
+              videoPreloadedUrl = mediaInfo.videoUrl;
+              revealVideo.preload = 'auto';
+              revealVideo.src = mediaInfo.videoUrl;
+              try { revealVideo.load(); } catch (_err) { }
+            }
           }
-        } catch (_err) {}
+        } catch (_err) { }
         return mediaInfo;
       }
 
@@ -1172,7 +2049,7 @@
       refreshMediaInfo();
 
       // =========================================================================
-      // Orchestral-Style Generative Soundscape (Web Audio API, 100% Original)
+      // Generative Orchestral Soundscape (Web Audio API)
       // =========================================================================
       let audioCtx = null;
       let audioArmed = false;
@@ -1188,7 +2065,7 @@
 
         scoreMaster = audioCtx.createGain();
         scoreMaster.gain.setValueAtTime(0.001, now);
-        scoreMaster.gain.linearRampToValueAtTime(scoreMuted ? 0.0 : 0.16, now + 1.5);
+        scoreMaster.gain.linearRampToValueAtTime(scoreMuted ? 0.0 : 0.16, now + 1.4);
         scoreMaster.connect(audioCtx.destination);
 
         scorePadFilter = audioCtx.createBiquadFilter();
@@ -1196,7 +2073,6 @@
         scorePadFilter.frequency.setValueAtTime(340, now);
         scorePadFilter.connect(scoreMaster);
 
-        // Deep D-minor orchestral string/brass fifth chord (D2, A2, D3, F3, A3)
         const notes = [73.42, 110.0, 146.83, 174.61, 220.0];
         notes.forEach((freq, idx) => {
           const osc = audioCtx.createOscillator();
@@ -1213,56 +2089,46 @@
 
       function updateScoreIntensity(ratio) {
         if (!audioCtx || !scorePadFilter || !scoreMaster || scoreMuted || phase === 'VIDEO') return;
-        const targetCutoff = 320 + ratio * 950;
-        scorePadFilter.frequency.setTargetAtTime(targetCutoff, audioCtx.currentTime, 0.15);
+        scorePadFilter.frequency.setTargetAtTime(320 + ratio * 1000, audioCtx.currentTime, 0.15);
       }
 
       function setScoreMutedForVideo(mute) {
         if (!audioCtx || !scoreMaster) return;
-        const target = mute || scoreMuted ? 0.0001 : 0.16;
-        scoreMaster.gain.setTargetAtTime(target, audioCtx.currentTime, 0.25);
+        scoreMaster.gain.setTargetAtTime(mute || scoreMuted ? 0.0001 : 0.16, audioCtx.currentTime, 0.25);
       }
 
       function armStageInteraction() {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
           if (!audioCtx) audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => { });
           startOrchestralScore();
         }
         audioArmed = true;
-        armBtn.textContent = 'Audio & Reveal Armed';
+        armBtn.textContent = 'Audio Armed';
         armBtn.classList.add('armed');
-        muteBgBtn.hidden = false;
       }
 
       armBtn.addEventListener('click', () => {
         armStageInteraction();
         if (!document.fullscreenElement) {
-          document.documentElement.requestFullscreen().catch(() => {});
+          document.documentElement.requestFullscreen().catch(() => { });
         }
       });
 
-      muteBgBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        scoreMuted = !scoreMuted;
-        muteBgBtn.textContent = scoreMuted ? 'Unmute Score' : 'Mute Score';
-        setScoreMutedForVideo(scoreMuted || phase === 'VIDEO');
-      });
-
-      window.addEventListener('pointerdown', armStageInteraction, { passive: true });
-
+      // Automatically start orchestral audio as soon as the stage page opens
+      // (plus silent unlock on first tap/key if the browser blocks autoplay)
+      armStageInteraction();
       function playCountdownBrass(num) {
         if (!audioCtx || !audioArmed || scoreMuted) return;
         const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        const base = num <= 3 ? 293.66 : 220.0 + (10 - num) * 14;
-        osc.type = 'sawtooth';
         const lp = audioCtx.createBiquadFilter();
         lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(950, now);
-        osc.frequency.setValueAtTime(base, now);
+        lp.frequency.setValueAtTime(980, now);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(num <= 3 ? 293.66 : 220.0 + (10 - num) * 14, now);
         gain.gain.setValueAtTime(0.001, now);
         gain.gain.linearRampToValueAtTime(0.24, now + 0.03);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
@@ -1274,7 +2140,7 @@
       }
 
       // =========================================================================
-      // Canvas Helpers & Game of Wheel Visual Engine
+      // Canvas Utilities
       // =========================================================================
       function fitCanvas(canvas, ctx) {
         const rect = canvas.getBoundingClientRect();
@@ -1289,323 +2155,873 @@
         return { width: rect.width, height: rect.height };
       }
 
-      const embers = [];
-      for (let i = 0; i < 95; i++) {
-        embers.push({
-          x: Math.random(),
-          y: Math.random(),
-          speed: 0.05 + Math.random() * 0.2,
-          size: 1.2 + Math.random() * 2.6,
-          kind: i % 3 // 0: gold, 1: fire ember, 2: electric cyan
+      // Ambient Sparks & Inward Golden Energy Particles
+      const particles = [];
+      for (let i = 0; i < 88; i++) {
+        particles.push({
+          angle: Math.random() * Math.PI * 2,
+          dist: 0.12 + Math.random() * 0.56,
+          speed: 0.06 + Math.random() * 0.16,
+          size: 1 + Math.random() * 2.5,
+          kind: i % 3 // 0: gold, 1: cyan, 2: amber ember
         });
       }
 
-      function drawMedievalRealmBg(freq, nowSec) {
-        const { width, height } = fitCanvas(realmCanvas, realmCtx);
-        realmCtx.clearRect(0, 0, width, height);
+      let lightningBolt = null;
+      let nextBoltTime = 1.2;
+      const incomingBolts = []; // Omnidirectional thunder lightning bolts triggered by real student taps
 
-        const ratio = Math.max(0, Math.min(1, freq / MAX_FREQ));
-        const cx = width * 0.5;
-        const cy = height * 0.5;
-
-        // 1. Subtle medieval castle towers & spire horizon silhouette along bottom edge
-        realmCtx.save();
-        realmCtx.fillStyle = 'rgba(6, 4, 10, 0.92)';
-        const baseLine = height * 0.95;
-        realmCtx.beginPath();
-        realmCtx.moveTo(0, height);
-        realmCtx.lineTo(0, baseLine - 28);
-        const battlements = 28;
-        for (let b = 0; b < battlements; b++) {
-          const bx = (width / battlements) * b;
-          const stepW = width / battlements;
-          const towerBoost = (b === 3 || b === 10 || b === 17 || b === 24) ? 48 : (b % 2 === 0 ? 18 : 6);
-          realmCtx.lineTo(bx, baseLine - towerBoost);
-          realmCtx.lineTo(bx + stepW * 0.72, baseLine - towerBoost);
-        }
-        realmCtx.lineTo(width, height);
-        realmCtx.closePath();
-        realmCtx.fill();
-        realmCtx.restore();
-
-        // 2. Glowing electrical transmission lines from flanking generator citadels to central Wheel
-        const nodeCount = Math.min(16, Math.max(4, users > 0 ? Math.min(16, users + 2) : 6));
-        for (let i = 0; i < nodeCount; i++) {
-          const angle = (Math.PI * 2 / nodeCount) * i + Math.sin(nowSec * 0.28 + i) * 0.03;
-          const sx = cx + Math.cos(angle) * (width * 0.46);
-          const sy = cy + Math.sin(angle) * (height * 0.44);
-          const ctrlX = cx + Math.cos(angle + 0.22) * (width * 0.24);
-          const ctrlY = cy + Math.sin(angle + 0.22) * (height * 0.24);
-
-          const isConnectedNode = i < users;
-          const isActiveNode = i < activeUsers;
-
-          realmCtx.beginPath();
-          realmCtx.moveTo(sx, sy);
-          realmCtx.quadraticCurveTo(ctrlX, ctrlY, cx, cy);
-          realmCtx.strokeStyle = isActiveNode
-            ? `rgba(0, 229, 255, ${(0.34 + ratio * 0.48).toFixed(2)})`
-            : isConnectedNode
-              ? 'rgba(244, 193, 90, 0.30)'
-              : 'rgba(201, 146, 51, 0.11)';
-          realmCtx.lineWidth = isActiveNode ? 2.1 + ratio * 1.4 : 1.1;
-          realmCtx.stroke();
-
-          if (isActiveNode) {
-            const t = (nowSec * (0.48 + ratio * 1.45) + i * 0.19) % 1;
-            const u = 1 - t;
-            const px = u * u * sx + 2 * u * t * ctrlX + t * t * cx;
-            const py = u * u * sy + 2 * u * t * ctrlY + t * t * cy;
-            realmCtx.beginPath();
-            realmCtx.arc(px, py, 2.8 + ratio * 2.5, 0, Math.PI * 2);
-            realmCtx.fillStyle = i % 2 === 0 ? '#f4c15a' : '#00e5ff';
-            realmCtx.shadowColor = i % 2 === 0 ? '#ff6a2b' : '#00e5ff';
-            realmCtx.shadowBlur = 12;
-            realmCtx.fill();
-            realmCtx.shadowBlur = 0;
+      function spawnIncomingThunder(count = 2) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        for (let n = 0; n < count; n++) {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = Math.hypot(w, h) * (0.46 + Math.random() * 0.14);
+          const sx = cx + Math.cos(angle) * dist;
+          const sy = cy + Math.sin(angle) * dist;
+          const pts = [{ x: sx, y: sy }];
+          const segs = 10;
+          for (let i = 1; i < segs; i++) {
+            const t = i / segs;
+            const perp = angle + Math.PI * 0.5;
+            const jitter = (Math.random() - 0.5) * 64 * (1 - t * 0.5);
+            pts.push({
+              x: sx + (cx - sx) * t + Math.cos(perp) * jitter,
+              y: sy + (cy - sy) * t + Math.sin(perp) * jitter
+            });
           }
+          pts.push({ x: cx, y: cy });
+          incomingBolts.push({
+            pts,
+            life: 0.34,
+            maxLife: 0.34,
+            color: n % 2 === 0 ? '#00e5ff' : '#ffe38a'
+          });
         }
-
-        // 3. Rising Dragonfire embers & electric sparks
-        for (const e of embers) {
-          e.y -= e.speed * (0.008 + ratio * 0.028);
-          if (e.y < -0.02) {
-            e.y = 1.02;
-            e.x = Math.random();
-          }
-          realmCtx.globalAlpha = 0.25 + ratio * 0.58;
-          realmCtx.fillStyle = e.kind === 0 ? '#f4c15a' : e.kind === 1 ? '#ff6a2b' : '#00e5ff';
-          realmCtx.beginPath();
-          realmCtx.arc(e.x * width, e.y * height, e.size, 0, Math.PI * 2);
-          realmCtx.fill();
+        // Cap simultaneous bolts for smooth 60fps even with 300+ students tapping
+        if (incomingBolts.length > 18) {
+          incomingBolts.splice(0, incomingBolts.length - 18);
         }
-        realmCtx.globalAlpha = 1;
       }
 
-      function drawGoldenWheel(freq, dt, nowSec) {
-        const { width, height } = fitCanvas(wheelCanvas, wheelCtx);
-        wheelCtx.clearRect(0, 0, width, height);
+      function generateLightning(w, h) {
+        const fromLeft = Math.random() > 0.5;
+        const startX = fromLeft ? w * (0.04 + Math.random() * 0.18) : w * (0.78 + Math.random() * 0.18);
+        const startY = h * (0.04 + Math.random() * 0.25);
+        const endX = w * (0.44 + Math.random() * 0.12);
+        const endY = h * (0.36 + Math.random() * 0.2);
+        const pts = [{ x: startX, y: startY }];
+        const segs = 9;
+        for (let i = 1; i < segs; i++) {
+          const t = i / segs;
+          pts.push({
+            x: startX + (endX - startX) * t + (Math.random() - 0.5) * 68,
+            y: startY + (endY - startY) * t + (Math.random() - 0.5) * 44
+          });
+        }
+        pts.push({ x: endX, y: endY });
+        return { pts, life: 0.22, maxLife: 0.22, color: Math.random() > 0.35 ? '#7fe8ff' : '#ffe394' };
+      }
 
-        const ratio = Math.max(0, Math.min(1, freq / MAX_FREQ));
+      function drawAmbient(ratio, dt, nowSec) {
+        const { width, height } = fitCanvas(ambientCanvas, ambientCtx);
+        ambientCtx.clearRect(0, 0, width, height);
         const cx = width * 0.5;
         const cy = height * 0.5;
-        const maxR = Math.min(width, height) * 0.46;
+        const maxR = Math.hypot(cx, cy);
 
-        wheelAngle += dt * (activeUsers > 0 ? (0.35 + ratio * 4.8) : 0.05);
-
-        // Forged Iron Throne Halo Spears behind the Wheel
-        wheelCtx.save();
-        wheelCtx.translate(cx, cy);
-        const spears = 24;
-        for (let i = 0; i < spears; i++) {
-          const a = (Math.PI * 2 / spears) * i;
-          const len = i % 2 === 0 ? maxR * 1.07 : maxR * 1.02;
-          wheelCtx.beginPath();
-          wheelCtx.moveTo(Math.cos(a) * (maxR * 0.94), Math.sin(a) * (maxR * 0.94));
-          wheelCtx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
-          wheelCtx.strokeStyle = `rgba(201, 146, 51, ${(0.28 + ratio * 0.45).toFixed(2)})`;
-          wheelCtx.lineWidth = i % 2 === 0 ? 2.6 : 1.5;
-          wheelCtx.stroke();
+        // Energy particles flowing inward toward the central wheel / QR portal
+        for (const p of particles) {
+          const pull = (0.08 + ratio * 0.85) * p.speed * dt;
+          p.dist -= pull;
+          p.angle += dt * (0.08 + ratio * 0.55) * (p.kind === 1 ? -1 : 1);
+          if (p.dist < 0.06) {
+            p.dist = 0.5 + Math.random() * 0.25;
+            p.angle = Math.random() * Math.PI * 2;
+          }
+          const px = cx + Math.cos(p.angle) * (p.dist * maxR * 0.88);
+          const py = cy + Math.sin(p.angle) * (p.dist * maxR * 0.72);
+          ambientCtx.globalAlpha = 0.26 + ratio * 0.62;
+          ambientCtx.fillStyle = p.kind === 0 ? '#f4c15a' : p.kind === 1 ? '#00e5ff' : '#ff7b38';
+          ambientCtx.beginPath();
+          ambientCtx.arc(px, py, p.size * (0.85 + ratio * 0.5), 0, Math.PI * 2);
+          ambientCtx.fill();
         }
-        wheelCtx.restore();
+        ambientCtx.globalAlpha = 1;
 
-        // Giant Rotating Golden Energy Wheel (7 Spokes)
-        wheelCtx.save();
-        wheelCtx.translate(cx, cy);
-        wheelCtx.rotate(wheelAngle);
-
-        wheelCtx.beginPath();
-        wheelCtx.arc(0, 0, maxR, 0, Math.PI * 2);
-        wheelCtx.strokeStyle = `rgba(244, 193, 90, ${(0.55 + ratio * 0.45).toFixed(2)})`;
-        wheelCtx.lineWidth = 6;
-        wheelCtx.shadowColor = '#f4c15a';
-        wheelCtx.shadowBlur = 16 + ratio * 24;
-        wheelCtx.stroke();
-        wheelCtx.shadowBlur = 0;
-
-        wheelCtx.beginPath();
-        wheelCtx.arc(0, 0, maxR * 0.91, 0, Math.PI * 2);
-        wheelCtx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
-        wheelCtx.lineWidth = 2;
-        wheelCtx.setLineDash([14, 8]);
-        wheelCtx.stroke();
-        wheelCtx.setLineDash([]);
-
-        for (let s = 0; s < 7; s++) {
-          const a = (Math.PI * 2 / 7) * s;
-          wheelCtx.beginPath();
-          wheelCtx.moveTo(Math.cos(a) * (maxR * 0.56), Math.sin(a) * (maxR * 0.56));
-          wheelCtx.lineTo(Math.cos(a) * maxR, Math.sin(a) * maxR);
-          wheelCtx.strokeStyle = s % 2 === 0 ? '#f4c15a' : '#ff6a2b';
-          wheelCtx.lineWidth = 3.2;
-          wheelCtx.stroke();
+        // Dragon twin energy release beams during Stage 4 / Countdown threshold accumulation
+        if ((uiMode === 'DASHBOARD' && ratio > 0.72) || phase === 'COUNTDOWN') {
+          const beamAlpha = phase === 'COUNTDOWN' ? 0.85 : ((ratio - 0.72) / 0.28) * 0.55;
+          const eyeY = height * 0.25;
+          const eyeSpan = Math.min(width * 0.032, 42);
+          const targets = [
+            { sx: cx - eyeSpan, sy: eyeY },
+            { sx: cx + eyeSpan, sy: eyeY },
+            { sx: width * 0.14, sy: height * 0.34 },
+            { sx: width * 0.86, sy: height * 0.34 }
+          ];
+          ambientCtx.save();
+          targets.forEach((t, idx) => {
+            ambientCtx.beginPath();
+            ambientCtx.moveTo(t.sx, t.sy);
+            const midX = (t.sx + cx) * 0.5 + Math.sin(nowSec * 9 + idx * 2) * (idx < 2 ? 10 : 28);
+            const midY = (t.sy + cy) * 0.5 + Math.cos(nowSec * 7 + idx) * 16;
+            ambientCtx.quadraticCurveTo(midX, midY, cx, cy);
+            ambientCtx.strokeStyle = idx < 2 ? '#ffe494' : '#7ae8ff';
+            ambientCtx.globalAlpha = beamAlpha * (idx < 2 ? 0.95 : 0.45);
+            ambientCtx.lineWidth = idx < 2 ? 3.2 : 2.0;
+            ambientCtx.shadowColor = idx < 2 ? '#ff9c2a' : '#00e5ff';
+            ambientCtx.shadowBlur = 22;
+            ambientCtx.stroke();
+          });
+          ambientCtx.restore();
         }
-        wheelCtx.restore();
 
-        // Counter-rotating Electric Blue Stator Ring
-        wheelCtx.save();
-        wheelCtx.translate(cx, cy);
-        wheelCtx.rotate(-wheelAngle * 0.72);
-        wheelCtx.beginPath();
-        wheelCtx.arc(0, 0, maxR * 0.82, 0, Math.PI * 2);
-        wheelCtx.strokeStyle = `rgba(0, 229, 255, ${(0.42 + ratio * 0.48).toFixed(2)})`;
-        wheelCtx.lineWidth = 3;
-        wheelCtx.setLineDash([18, 10]);
-        wheelCtx.stroke();
-        wheelCtx.restore();
+        // Periodic crackling lightning bolts (intensifies smoothly across 4 stages)
+        nextBoltTime -= dt;
+        const interval = phase === 'COUNTDOWN' ? 0.22 : Math.max(0.42, 3.2 - ratio * 2.6);
+        if (nextBoltTime <= 0) {
+          lightningBolt = generateLightning(width, height);
+          nextBoltTime = interval * (0.65 + Math.random() * 0.65);
+        }
 
-        // Lightning Arcs around the Wheel as energy climbs
-        if (ratio > 0.12) {
+        if (lightningBolt) {
+          lightningBolt.life -= dt;
+          const alpha = Math.max(0, lightningBolt.life / lightningBolt.maxLife);
+          ambientCtx.save();
+          ambientCtx.beginPath();
+          lightningBolt.pts.forEach((pt, idx) => {
+            if (idx === 0) ambientCtx.moveTo(pt.x, pt.y);
+            else ambientCtx.lineTo(pt.x, pt.y);
+          });
+          ambientCtx.strokeStyle = lightningBolt.color;
+          ambientCtx.globalAlpha = alpha * (0.55 + ratio * 0.45);
+          ambientCtx.lineWidth = 1.6 + ratio * 1.8;
+          ambientCtx.shadowColor = lightningBolt.color;
+          ambientCtx.shadowBlur = 18;
+          ambientCtx.stroke();
+          ambientCtx.restore();
+          if (lightningBolt.life <= 0) lightningBolt = null;
+        }
+
+        // Omnidirectional incoming thunder lightning bolts from student buzzer taps into the wheel
+        for (let i = incomingBolts.length - 1; i >= 0; i--) {
+          const b = incomingBolts[i];
+          b.life -= dt;
+          if (b.life <= 0) {
+            incomingBolts.splice(i, 1);
+            continue;
+          }
+          const alpha = Math.max(0, b.life / b.maxLife);
+          ambientCtx.save();
+          ambientCtx.beginPath();
+          b.pts.forEach((pt, idx) => {
+            if (idx === 0) ambientCtx.moveTo(pt.x, pt.y);
+            else ambientCtx.lineTo(pt.x, pt.y);
+          });
+          ambientCtx.strokeStyle = b.color;
+          ambientCtx.globalAlpha = alpha;
+          ambientCtx.lineWidth = 2.6 + alpha * 2.2;
+          ambientCtx.shadowColor = b.color;
+          ambientCtx.shadowBlur = 24;
+          ambientCtx.stroke();
+          ambientCtx.restore();
+        }
+      }
+
+      // Page 1: Rotating Golden Circular Energy Ring around QR Code
+      function drawQrRing(dt, nowSec) {
+        if (uiMode !== 'SCANNER' || phase !== 'QR' && phase !== 'SYNCING') return;
+        const { width, height } = fitCanvas(qrRingCanvas, qrRingCtx);
+        qrRingCtx.clearRect(0, 0, width, height);
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const r = Math.min(width, height) * 0.44;
+        qrRingAngle += dt * 0.42;
+
+        // Outer golden ring
+        qrRingCtx.save();
+        qrRingCtx.translate(cx, cy);
+        qrRingCtx.rotate(qrRingAngle);
+        qrRingCtx.beginPath();
+        qrRingCtx.arc(0, 0, r, 0, Math.PI * 2);
+        qrRingCtx.strokeStyle = 'rgba(244, 193, 90, 0.85)';
+        qrRingCtx.lineWidth = 3.5;
+        qrRingCtx.setLineDash([28, 12]);
+        qrRingCtx.shadowColor = '#f4c15a';
+        qrRingCtx.shadowBlur = 18;
+        qrRingCtx.stroke();
+        qrRingCtx.restore();
+
+        // Counter-rotating electric-blue ring
+        qrRingCtx.save();
+        qrRingCtx.translate(cx, cy);
+        qrRingCtx.rotate(-qrRingAngle * 1.3);
+        qrRingCtx.beginPath();
+        qrRingCtx.arc(0, 0, r * 0.9, 0, Math.PI * 2);
+        qrRingCtx.strokeStyle = 'rgba(0, 229, 255, 0.72)';
+        qrRingCtx.lineWidth = 2;
+        qrRingCtx.setLineDash([14, 14]);
+        qrRingCtx.shadowColor = '#00e5ff';
+        qrRingCtx.shadowBlur = 14;
+        qrRingCtx.stroke();
+        qrRingCtx.restore();
+
+        // Subtle orbital gold ticks
+        qrRingCtx.save();
+        qrRingCtx.translate(cx, cy);
+        qrRingCtx.rotate(qrRingAngle * 0.5);
+        for (let i = 0; i < 12; i++) {
+          const a = (Math.PI * 2 / 12) * i;
+          qrRingCtx.beginPath();
+          qrRingCtx.moveTo(Math.cos(a) * (r * 1.03), Math.sin(a) * (r * 1.03));
+          qrRingCtx.lineTo(Math.cos(a) * (r * 1.09), Math.sin(a) * (r * 1.09));
+          qrRingCtx.strokeStyle = i % 3 === 0 ? '#fff4c8' : 'rgba(244, 193, 90, 0.5)';
+          qrRingCtx.lineWidth = i % 3 === 0 ? 3 : 1.5;
+          qrRingCtx.stroke();
+        }
+        qrRingCtx.restore();
+
+        // Subtle glow nodes
+        const orbAngle = nowSec * 1.25;
+        for (let k = 0; k < 2; k++) {
+          const a = orbAngle + k * Math.PI;
+          qrRingCtx.beginPath();
+          qrRingCtx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 4.5, 0, Math.PI * 2);
+          qrRingCtx.fillStyle = k === 0 ? '#fff4c8' : '#00e5ff';
+          qrRingCtx.shadowColor = k === 0 ? '#f4c15a' : '#00e5ff';
+          qrRingCtx.shadowBlur = 16;
+          qrRingCtx.fill();
+          qrRingCtx.shadowBlur = 0;
+        }
+      }
+
+      // Page 2: Central Golden Wheel Rotation (Strictly Proportional to Real Frequency)
+      function drawWheelOverlay(ratio, dt, nowSec) {
+        const { width, height } = fitCanvas(wheelCanvas, wheelCtx);
+        wheelCtx.clearRect(0, 0, width, height);
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const r = Math.min(width, height) * 0.44;
+
+        // Wheel rotation speed:
+        // - During SYNCING: responds dynamically to real-time tapping rate (tr)
+        // - During COUNTDOWN (10 -> 1): gradually accelerates from 5.5 rad/s up to maximum 38 rad/s!
+        smoothTapRate += (serverTapRate - smoothTapRate) * Math.min(1, dt * 4.2);
+        const targetCdProg = phase === 'COUNTDOWN'
+          ? Math.max(0, Math.min(1, (10 - countdownVal) / 9))
+          : 0;
+        smoothCountdownProg += (targetCdProg - smoothCountdownProg) * Math.min(1, dt * 1.45);
+        const minBaseVel = 0.14 + ratio * 0.65;
+        const rateBoost = Math.min(9.5, smoothTapRate * 0.85);
+        const angVel = phase === 'COUNTDOWN'
+          ? (5.5 + Math.pow(smoothCountdownProg, 1.85) * 32.5)
+          : (minBaseVel + rateBoost);
+        wheelAngle += dt * angVel;
+        goldenWheelImg.style.transform = `rotate(${(wheelAngle * 57.2958).toFixed(2)}deg)`;
+
+        // Maximum RPM circular golden motion trail arcs during rapid spin / countdown
+        if (angVel > 4.5 || phase === 'COUNTDOWN') {
+          const trailAlpha = Math.min(0.85, (angVel - 4.0) / 14);
           wheelCtx.save();
           wheelCtx.translate(cx, cy);
-          const arcStart = nowSec * 4.2;
-          wheelCtx.beginPath();
-          for (let k = 0; k <= 8; k++) {
-            const a = arcStart + (k / 8) * 0.9;
-            const r = maxR * (0.97 + (Math.random() - 0.5) * 0.08);
-            const x = Math.cos(a) * r;
-            const y = Math.sin(a) * r;
-            if (k === 0) wheelCtx.moveTo(x, y);
-            else wheelCtx.lineTo(x, y);
+          wheelCtx.rotate(wheelAngle * 1.15);
+          for (let t = 0; t < 4; t++) {
+            const start = (Math.PI * 0.5) * t;
+            wheelCtx.beginPath();
+            wheelCtx.arc(0, 0, r * 0.88, start, start + 0.95);
+            wheelCtx.strokeStyle = t % 2 === 0 ? '#fff4c8' : '#f4c15a';
+            wheelCtx.globalAlpha = trailAlpha * 0.55;
+            wheelCtx.lineWidth = 4.5;
+            wheelCtx.shadowColor = '#f4c15a';
+            wheelCtx.shadowBlur = 18;
+            wheelCtx.stroke();
           }
-          wheelCtx.strokeStyle = '#fff3c4';
-          wheelCtx.lineWidth = 2.2;
-          wheelCtx.shadowColor = '#00e5ff';
-          wheelCtx.shadowBlur = 18;
-          wheelCtx.stroke();
+          wheelCtx.restore();
+        }
+
+        // Counter-rotating electric-blue secondary stator ring
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.rotate(-wheelAngle * 0.62);
+        wheelCtx.beginPath();
+        wheelCtx.arc(0, 0, r * 1.04, 0, Math.PI * 2);
+        wheelCtx.strokeStyle = `rgba(0, 229, 255, ${(0.35 + ratio * 0.58).toFixed(2)})`;
+        wheelCtx.lineWidth = 2.6;
+        wheelCtx.setLineDash([22, 14]);
+        wheelCtx.shadowColor = '#00e5ff';
+        wheelCtx.shadowBlur = 12 + ratio * 18;
+        wheelCtx.stroke();
+        wheelCtx.restore();
+
+        // Golden illuminated progress arc around the circumference
+        wheelCtx.save();
+        wheelCtx.translate(cx, cy);
+        wheelCtx.beginPath();
+        wheelCtx.arc(0, 0, r * 0.96, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+        wheelCtx.strokeStyle = ratio > 0.8 ? '#fff4c8' : '#f4c15a';
+        wheelCtx.lineWidth = 3.5 + ratio * 2;
+        wheelCtx.shadowColor = '#f4c15a';
+        wheelCtx.shadowBlur = 18 + ratio * 24;
+        wheelCtx.stroke();
+        wheelCtx.restore();
+
+        // Circumference lightning arcs once power climbs
+        if (ratio > 0.08 || phase === 'COUNTDOWN') {
+          const arcCount = phase === 'COUNTDOWN' ? 3 : (ratio > 0.55 ? 2 : 1);
+          wheelCtx.save();
+          wheelCtx.translate(cx, cy);
+          for (let c = 0; c < arcCount; c++) {
+            const startA = nowSec * (3.2 + ratio * 4) + c * 2.1;
+            wheelCtx.beginPath();
+            for (let k = 0; k <= 7; k++) {
+              const a = startA + (k / 7) * 0.85;
+              const jr = r * (0.97 + (Math.random() - 0.5) * 0.11);
+              const x = Math.cos(a) * jr;
+              const y = Math.sin(a) * jr;
+              if (k === 0) wheelCtx.moveTo(x, y);
+              else wheelCtx.lineTo(x, y);
+            }
+            wheelCtx.strokeStyle = c % 2 === 0 ? '#9beeff' : '#fff4c8';
+            wheelCtx.lineWidth = 2.1;
+            wheelCtx.shadowColor = c % 2 === 0 ? '#00e5ff' : '#f4c15a';
+            wheelCtx.shadowBlur = 16;
+            wheelCtx.stroke();
+          }
           wheelCtx.restore();
         }
       }
 
-      function drawScope(freq, dt) {
-        const { width, height } = fitCanvas(scopeCanvas, scopeCtx);
-        scopeCtx.clearRect(0, 0, width, height);
-        const ratio = Math.max(0, Math.min(1, freq / MAX_FREQ));
-        const midY = height * 0.5;
-        wavePhase += dt * (2 + ratio * 18);
-
-        const waves = [
-          { offset: 0, color: '#f4c15a', lw: 2.2 },
-          { offset: (Math.PI * 2) / 3, color: '#00e5ff', lw: 1.9 },
-          { offset: (Math.PI * 4) / 3, color: '#ff6a2b', lw: 1.6 }
-        ];
-
-        for (const wv of waves) {
-          scopeCtx.beginPath();
-          for (let x = 0; x <= width; x += 4) {
-            const nx = x / width;
-            const amp = height * (0.12 + ratio * 0.32);
-            const y = midY + Math.sin(nx * Math.PI * 2 * (1.8 + ratio * 3.5) - wavePhase + wv.offset) * amp;
-            if (x === 0) scopeCtx.moveTo(x, y);
-            else scopeCtx.lineTo(x, y);
-          }
-          scopeCtx.strokeStyle = wv.color;
-          scopeCtx.lineWidth = wv.lw;
-          scopeCtx.stroke();
+      // Page 2 LEFT: Professional Real-Time SCADA Frequency-vs-Time Trend Graph
+      // Plots ONLY actual interpolated server frequency readings (0-50 Hz) — zero random spikes.
+      function stepFrequencyTrend(freqHz, dt) {
+        const sampleInterval = 0.16; // ~6 samples/sec -> ~29s scrolling window
+        trendAccum += dt;
+        while (trendAccum >= sampleInterval) {
+          trendAccum -= sampleInterval;
+          trendData.copyWithin(0, 1);
+          trendData[TREND_LEN - 1] = Math.max(0, Math.min(MAX_FREQ, freqHz));
         }
       }
 
-      function drawCountdownFx(nowSec) {
-        if (phase !== 'COUNTDOWN') return;
-        const { width, height } = fitCanvas(countdownCanvas, countdownCtx);
-        countdownCtx.clearRect(0, 0, width, height);
+      function drawFrequencyTrend(freqHz) {
+        const { width, height } = fitCanvas(ecgCanvas, ecgCtx);
+        ecgCtx.clearRect(0, 0, width, height);
+
+        const padLeft = 40;
+        const padRight = 14;
+        const padTop = 30;
+        const padBottom = 24;
+        const plotW = Math.max(10, width - padLeft - padRight);
+        const plotH = Math.max(10, height - padTop - padBottom);
+
+        // Engineering horizontal grid lines & 0–50 Hz scale
+        ecgCtx.lineWidth = 1;
+        ecgCtx.font = '600 9.5px Orbitron, monospace';
+        for (let hz = 0; hz <= 50; hz += 10) {
+          const y = padTop + plotH * (1 - hz / MAX_FREQ);
+          ecgCtx.strokeStyle = hz === 50 ? 'rgba(244, 193, 90, 0.25)' : 'rgba(0, 229, 255, 0.11)';
+          ecgCtx.beginPath();
+          ecgCtx.moveTo(padLeft, y);
+          ecgCtx.lineTo(width - padRight, y);
+          ecgCtx.stroke();
+
+          ecgCtx.fillStyle = hz === 50 ? '#f4c15a' : 'rgba(226, 218, 198, 0.58)';
+          ecgCtx.textAlign = 'right';
+          ecgCtx.fillText(`${hz}`, padLeft - 6, y + 3);
+        }
+
+        // Fine vertical time-axis grid lines & labels
+        const timeDivs = 3;
+        ecgCtx.textAlign = 'center';
+        for (let i = 0; i <= timeDivs; i++) {
+          const x = padLeft + (plotW / timeDivs) * i;
+          ecgCtx.strokeStyle = 'rgba(0, 229, 255, 0.08)';
+          ecgCtx.beginPath();
+          ecgCtx.moveTo(x, padTop);
+          ecgCtx.lineTo(x, padTop + plotH);
+          ecgCtx.stroke();
+          const secLabel = i === timeDivs ? 'NOW' : `-${(timeDivs - i) * 10}s`;
+          ecgCtx.fillStyle = 'rgba(226, 218, 198, 0.5)';
+          ecgCtx.fillText(secLabel, x, height - 7);
+        }
+        ecgCtx.textAlign = 'left';
+
+        // Fixed Golden Target Reference Line at 50 Hz
+        const targetY = padTop;
+        ecgCtx.save();
+        ecgCtx.setLineDash([7, 5]);
+        ecgCtx.strokeStyle = '#f4c15a';
+        ecgCtx.lineWidth = 1.6;
+        ecgCtx.shadowColor = '#f4c15a';
+        ecgCtx.shadowBlur = 10;
+        ecgCtx.beginPath();
+        ecgCtx.moveTo(padLeft, targetY);
+        ecgCtx.lineTo(width - padRight, targetY);
+        ecgCtx.stroke();
+        ecgCtx.fillStyle = '#fff4c8';
+        ecgCtx.font = '700 9px Orbitron, monospace';
+        ecgCtx.fillText('TARGET 50 Hz', padLeft + 6, targetY - 6);
+        ecgCtx.restore();
+
+        // Translucent cyan area fill beneath actual frequency trend
+        const stepX = plotW / (TREND_LEN - 1);
+        const areaGrad = ecgCtx.createLinearGradient(0, padTop, 0, padTop + plotH);
+        areaGrad.addColorStop(0, 'rgba(0, 229, 255, 0.34)');
+        areaGrad.addColorStop(1, 'rgba(0, 229, 255, 0.02)');
+
+        ecgCtx.beginPath();
+        ecgCtx.moveTo(padLeft, padTop + plotH);
+        for (let i = 0; i < TREND_LEN; i++) {
+          const x = padLeft + i * stepX;
+          const y = padTop + plotH * (1 - trendData[i] / MAX_FREQ);
+          ecgCtx.lineTo(x, y);
+        }
+        ecgCtx.lineTo(padLeft + plotW, padTop + plotH);
+        ecgCtx.closePath();
+        ecgCtx.fillStyle = areaGrad;
+        ecgCtx.fill();
+
+        // Glowing electric-cyan actual frequency curve
+        ecgCtx.save();
+        ecgCtx.beginPath();
+        for (let i = 0; i < TREND_LEN; i++) {
+          const x = padLeft + i * stepX;
+          const y = padTop + plotH * (1 - trendData[i] / MAX_FREQ);
+          if (i === 0) ecgCtx.moveTo(x, y);
+          else ecgCtx.lineTo(x, y);
+        }
+        ecgCtx.strokeStyle = '#00e5ff';
+        ecgCtx.lineWidth = 2.6;
+        ecgCtx.shadowColor = '#00e5ff';
+        ecgCtx.shadowBlur = 14;
+        ecgCtx.stroke();
+
+        // Active live reading dot on rightmost edge
+        const lastY = padTop + plotH * (1 - Math.max(0, Math.min(MAX_FREQ, freqHz)) / MAX_FREQ);
+        ecgCtx.beginPath();
+        ecgCtx.arc(padLeft + plotW, lastY, 4.5, 0, Math.PI * 2);
+        ecgCtx.fillStyle = '#fff4c8';
+        ecgCtx.shadowColor = '#f4c15a';
+        ecgCtx.shadowBlur = 16;
+        ecgCtx.fill();
+        ecgCtx.restore();
+      }
+
+      // =========================================================================
+      // COORDINATED 7.5s CINEMATIC CLIMAX TIMELINE (SINGLE REQUESTANIMATIONFRAME)
+      // 0.0-1.5s: WHEEL_ACCELERATION | 1.5-2.5s: HAND_TENSION + FRACTURES
+      // 2.5-3.2s: WHEEL_BREAKOUT     | 3.2-4.2s: GOLDEN_EXPLOSION
+      // 3.5-5.0s: DRAGON_DISSOLUTION | 5.0-5.8s: BLACK_SPACE (Vortex)
+      // 5.8-7.5s: VIDEO_EXPANSION    | 7.5s+:    VIDEO_PLAYBACK
+      // =========================================================================
+      function buildClawFractures(cx, cy, spread) {
+        fractureLines = [];
+        const origins = [
+          { x: cx - spread, y: cy + 10 },
+          { x: cx + spread, y: cy + 10 }
+        ];
+        origins.forEach((o, side) => {
+          for (let b = 0; b < 7; b++) {
+            const baseA = (side === 0 ? Math.PI : 0) + (Math.random() - 0.5) * 1.9;
+            const pts = [{ x: o.x, y: o.y }];
+            let px = o.x;
+            let py = o.y;
+            for (let s = 1; s <= 5; s++) {
+              const len = 18 + Math.random() * 28;
+              const a = baseA + (Math.random() - 0.5) * 0.7;
+              px += Math.cos(a) * len;
+              py += Math.sin(a) * len;
+              pts.push({ x: px, y: py });
+            }
+            fractureLines.push({ pts, color: b % 2 === 0 ? '#fff4c8' : '#f4c15a' });
+          }
+        });
+      }
+
+      function spawnMassiveExplosion() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        flashOverlay.classList.remove('boom');
+        void flashOverlay.offsetWidth;
+        flashOverlay.classList.add('boom');
+
+        // Clean dark eclipse flash ONLY — no extra colored concentric circles/rings!
+        shockwaves = [];
+        wheelSegments = [];
+        boomParticles = [];
+        explosionPhaseTime = 0;
+        explosionActive = false;
+      }
+
+      function spawnDragonDissolveParticles() {
+        // Intentionally clean volumetric golden dissolve without scattered multicolor dots
+      }
+
+      function startClimaxSequence() {
+        if (revealTriggered) return;
+        revealTriggered = true;
+        climaxActive = true;
+        climaxTime = 0;
+        climaxState = 'WHEEL_ACCELERATION';
+        climaxExplosionFired = false;
+        climaxDissolveFired = false;
+        climaxVideoStarted = false;
+        climaxVideoDone = false;
+        climaxShake = 0;
+        body.classList.add('climax-active');
+        body.classList.remove('phase-countdown', 'video-playing-full');
+        body.classList.add('phase-video');
+        buildClawFractures(window.innerWidth * 0.5, window.innerHeight * 0.58, Math.min(window.innerWidth * 0.16, 220));
+      }
+
+      function stepClimaxTimeline(dt, nowSec) {
+        if (!climaxActive) return;
+        climaxTime += dt;
+        const t = climaxTime;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const cx = w * 0.5;
+        const cy = h * 0.56;
+
+        // Smooth acceleration curve -> breakout -> explosion -> dissolve -> vortex -> video expansion
+        let spinSpeed = 16;
+        if (t < 1.5) {
+          climaxState = 'WHEEL_ACCELERATION';
+          const p = t / 1.5;
+          spinSpeed = 16 + p * p * 26; // Smooth cubic ramp up to 42 rad/s
+        } else if (t < 2.5) {
+          climaxState = 'DRAGON_HAND_TENSION';
+          const p = (t - 1.5) / 1.0;
+          spinSpeed = 42 + p * 10;
+          const shake = 2 + p * 9;
+          const sxL = (Math.random() - 0.5) * shake - p * 10;
+          const syL = (Math.random() - 0.5) * shake;
+          const sxR = (Math.random() - 0.5) * shake + p * 10;
+          const syR = (Math.random() - 0.5) * shake;
+          handLeft.style.transform = `translate3d(${sxL.toFixed(1)}px, ${syL.toFixed(1)}px, 0) rotate(${(-p * 3).toFixed(2)}deg)`;
+          handRight.style.transform = `translate3d(${sxR.toFixed(1)}px, ${syR.toFixed(1)}px, 0) rotate(${(p * 3).toFixed(2)}deg)`;
+        } else if (t < 6.4) {
+          // Ultra-smooth curved circular video entry directly from between the dragon's hands (50%, 60%)
+          // using a deep black eclipse shade (no golden color wash)
+          const vp = (t - 2.5) / 3.9; // 3.9s silky-smooth glide
+          const ease = vp < 0.5
+            ? 4 * vp * vp * vp
+            : 1 - Math.pow(-2 * vp + 2, 3) / 2;
+
+          const originY = 60 - ease * 10;
+          const clipPct = ease * 150;
+          const rimAlpha = Math.max(0, 1 - Math.pow(vp, 1.3));
+
+          if (vp < 0.34) {
+            climaxState = 'WHEEL_BREAKOUT';
+            const p = vp / 0.34;
+            spinSpeed = 48;
+            climaxShake = (1 - p) * 10;
+            const recoil = Math.pow(p, 0.72) * 64;
+            handLeft.style.transform = `translate3d(${(-10 - recoil).toFixed(1)}px, ${(p * 16).toFixed(1)}px, 0) rotate(${(-3 - p * 10).toFixed(2)}deg)`;
+            handRight.style.transform = `translate3d(${(10 + recoil).toFixed(1)}px, ${(p * 16).toFixed(1)}px, 0) rotate(${(3 + p * 10).toFixed(2)}deg)`;
+            const wScale = 1.12 + Math.pow(p, 1.25) * 1.45;
+            wheelAssembly.style.transform = `translateY(${(10.5 - p * 6).toFixed(1)}vh) scale(${wScale.toFixed(3)})`;
+            wheelAssembly.style.filter = `brightness(${(1.2 - p * 0.8).toFixed(2)}) blur(${(p * 6).toFixed(1)}px)`;
+            wheelAssembly.style.opacity = String(Math.max(0, 1 - Math.pow(p, 1.8)));
+          } else {
+            climaxState = 'VIDEO_EXPANSION';
+            if (!climaxExplosionFired) {
+              climaxExplosionFired = true;
+              spawnMassiveExplosion();
+              wheelAssembly.style.opacity = '0';
+            }
+            const dp = Math.max(0, Math.min(1, (vp - 0.34) / 0.55));
+            dragonEyes.style.opacity = String(Math.max(0, 1 - dp));
+            dragonImg.style.opacity = String(Math.max(0, 1 - dp));
+            dragonImg.style.filter = `brightness(${Math.max(0.05, 1 - dp * 0.95).toFixed(2)}) blur(${(dp * 12).toFixed(1)}px)`;
+            handLeft.style.opacity = String(Math.max(0, 1 - dp * 1.4));
+            handRight.style.opacity = String(Math.max(0, 1 - dp * 1.4));
+            blackVoid.style.opacity = String(Math.min(1, dp * 1.15));
+          }
+
+          if (!climaxVideoStarted) {
+            climaxVideoStarted = true;
+            startPreloadedVideoNow();
+          }
+
+          // Smooth curved circular frame emerging directly from dragon's hands — zero extra circles
+          revealVideo.style.opacity = '1';
+          revealVideo.style.clipPath = `circle(${clipPct.toFixed(2)}% at 50% ${originY.toFixed(2)}%)`;
+
+          const { width, height } = fitCanvas(explosionCanvas, explosionCtx);
+          explosionCtx.clearRect(0, 0, width, height);
+        } else {
+          climaxState = 'VIDEO_PLAYBACK';
+          climaxActive = false;
+          explosionActive = false;
+          explosionCtx.clearRect(0, 0, w, h);
+          body.classList.add('video-playing-full');
+          revealVideo.style.opacity = '1';
+          revealVideo.style.clipPath = 'circle(150% at 50% 50%)';
+          climaxVideoDone = true;
+        }
+
+        // Apply climax wheel rotation & screen shake
+        if (t < 3.2) {
+          wheelAngle += dt * spinSpeed;
+          goldenWheelImg.style.transform = `rotate(${(wheelAngle * 57.2958).toFixed(2)}deg)`;
+        }
+        if (climaxShake > 0.2) {
+          const sx = (Math.random() - 0.5) * climaxShake;
+          const sy = (Math.random() - 0.5) * climaxShake;
+          dragonLayer.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+          climaxShake *= 0.88;
+        }
+
+        // Draw golden claw energy fractures during tension & breakout
+        if (t >= 1.5 && t < 3.4) {
+          const { width, height } = fitCanvas(explosionCanvas, explosionCtx);
+          if (!explosionActive) explosionCtx.clearRect(0, 0, width, height);
+          const fProgress = Math.min(1, (t - 1.5) / 1.0);
+          explosionCtx.save();
+          fractureLines.forEach((line, idx) => {
+            const count = Math.max(2, Math.floor(line.pts.length * fProgress));
+            explosionCtx.beginPath();
+            for (let i = 0; i < count; i++) {
+              const pt = line.pts[i];
+              if (i === 0) explosionCtx.moveTo(pt.x, pt.y);
+              else explosionCtx.lineTo(pt.x, pt.y);
+            }
+            explosionCtx.strokeStyle = line.color;
+            explosionCtx.globalAlpha = t > 2.8 ? Math.max(0, 1 - (t - 2.8) / 0.6) : (0.55 + fProgress * 0.45);
+            explosionCtx.lineWidth = 2.0 + fProgress * 2.6;
+            explosionCtx.shadowColor = idx % 2 === 0 ? '#f4c15a' : '#00e5ff';
+            explosionCtx.shadowBlur = 18;
+            explosionCtx.stroke();
+          });
+          explosionCtx.restore();
+        }
+      }
+
+      async function startPreloadedVideoNow() {
+        const info = mediaInfo.videoUrl ? mediaInfo : await refreshMediaInfo();
+        if (!info || !info.hasVideo || !info.videoUrl) {
+          revealVideo.hidden = true;
+          blankVideoPlaceholder.hidden = false;
+          blankTimer = setTimeout(() => {
+            blankTimer = null;
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send('VIDEO_ENDED');
+            else enterFinalScreen();
+          }, 3000);
+          return;
+        }
+        if (!document.fullscreenElement && videoStage.requestFullscreen) {
+          videoStage.requestFullscreen().catch(() => { });
+        }
+        if (!revealVideo.src || !revealVideo.src.includes(info.videoUrl)) {
+          revealVideo.src = info.videoUrl;
+        }
+        revealVideo.hidden = false;
+        blankVideoPlaceholder.hidden = true;
+        revealVideo.muted = false;
+        revealVideo.volume = 1.0;
+        revealVideo.currentTime = 0;
+        try {
+          await revealVideo.play();
+        } catch (_err) {
+          revealVideo.muted = true;
+          const autoUnmute = () => {
+            revealVideo.muted = false;
+            window.removeEventListener('pointerdown', autoUnmute);
+            window.removeEventListener('keydown', autoUnmute);
+          };
+          window.addEventListener('pointerdown', autoUnmute, { passive: true });
+          window.addEventListener('keydown', autoUnmute, { passive: true });
+          try { await revealVideo.play(); } catch (_err2) {
+            if (ws && ws.readyState === WebSocket.OPEN) ws.send('VIDEO_ENDED');
+          }
+        }
+      }
+
+      function drawExplosion(dt) {
+        if (!explosionActive) return;
+        const { width, height } = fitCanvas(explosionCanvas, explosionCtx);
+        explosionCtx.clearRect(0, 0, width, height);
         const cx = width * 0.5;
         const cy = height * 0.5;
-        const intensity = 1 - (countdownVal / 10);
+        explosionPhaseTime += dt;
+        let alive = 0;
 
-        countdownCtx.save();
-        countdownCtx.translate(cx, cy);
-        countdownCtx.rotate(nowSec * (1.2 + intensity * 3.4));
-        const r = Math.min(width, height) * 0.45;
-        for (let s = 0; s < 7; s++) {
-          const a = (Math.PI * 2 / 7) * s;
-          countdownCtx.beginPath();
-          countdownCtx.moveTo(0, 0);
-          countdownCtx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-          countdownCtx.strokeStyle = s % 2 === 0
-            ? `rgba(244, 193, 90, ${(0.28 + intensity * 0.5).toFixed(2)})`
-            : `rgba(0, 229, 255, ${(0.28 + intensity * 0.5).toFixed(2)})`;
-          countdownCtx.lineWidth = 2.6 + intensity * 2.6;
-          countdownCtx.stroke();
+        // 1. Expanding circular shockwave rings
+        for (const sw of shockwaves) {
+          sw.life -= dt;
+          if (sw.life <= 0) continue;
+          alive++;
+          const progress = 1 - sw.life / sw.maxLife;
+          const curR = sw.r + (sw.maxR - sw.r) * Math.pow(progress, 0.72);
+          explosionCtx.save();
+          explosionCtx.beginPath();
+          explosionCtx.arc(cx, cy, curR, 0, Math.PI * 2);
+          explosionCtx.strokeStyle = sw.color;
+          explosionCtx.globalAlpha = Math.max(0, (1 - progress) * 0.85);
+          explosionCtx.lineWidth = sw.lw * (1 - progress * 0.6);
+          explosionCtx.shadowColor = sw.color;
+          explosionCtx.shadowBlur = 24;
+          explosionCtx.stroke();
+          explosionCtx.restore();
         }
-        countdownCtx.restore();
+
+        // 2. Wheel segments dissolving into glowing converging arcs
+        for (const seg of wheelSegments) {
+          seg.life -= dt;
+          if (seg.life <= 0) continue;
+          alive++;
+          const p = 1 - seg.life / seg.maxLife;
+          if (p < 0.45) {
+            seg.dist += seg.vel * dt;
+            seg.vel *= 0.94;
+          } else {
+            seg.dist += (0 - seg.dist) * Math.min(1, dt * 6);
+          }
+          seg.angle += dt * (1.8 + p * 3.5);
+          explosionCtx.save();
+          explosionCtx.beginPath();
+          explosionCtx.arc(cx, cy, Math.max(4, seg.dist), seg.angle, seg.angle + seg.span);
+          explosionCtx.strokeStyle = p > 0.6 ? '#fff4c8' : '#f4c15a';
+          explosionCtx.globalAlpha = Math.max(0, (1 - p) * 0.9);
+          explosionCtx.lineWidth = 6 * (1 - p * 0.65);
+          explosionCtx.shadowColor = '#f4c15a';
+          explosionCtx.shadowBlur = 18;
+          explosionCtx.stroke();
+          explosionCtx.restore();
+        }
+
+        // 3. Bursting & converging energy particles
+        for (const p of boomParticles) {
+          p.life -= dt;
+          if (p.life <= 0) continue;
+          alive++;
+          if (p.converge && explosionPhaseTime > 0.65) {
+            p.x += (cx - p.x) * Math.min(1, dt * 5.2);
+            p.y += (cy - p.y) * Math.min(1, dt * 5.2);
+          } else {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.955;
+            p.vy *= 0.955;
+          }
+          explosionCtx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          explosionCtx.fillStyle = p.color;
+          explosionCtx.shadowColor = p.color;
+          explosionCtx.shadowBlur = 12;
+          explosionCtx.beginPath();
+          explosionCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          explosionCtx.fill();
+        }
+        explosionCtx.globalAlpha = 1;
+        explosionCtx.shadowBlur = 0;
+
+        if (alive === 0) {
+          explosionActive = false;
+          explosionCtx.clearRect(0, 0, width, height);
+        }
       }
 
-      function drawFinalFx(dt) {
-        if (phase !== 'FINAL') return;
-        const { width, height } = fitCanvas(finalCanvas, finalCtx);
-        finalCtx.clearRect(0, 0, width, height);
-        finalTime += dt;
-        const cx = width * 0.5;
-        const cy = height * 0.46;
-
-        for (let i = 0; i < 3; i++) {
-          const p = (finalTime * 0.28 + i / 3) % 1;
-          const rad = 110 + p * Math.max(width, height) * 0.48;
-          finalCtx.beginPath();
-          finalCtx.arc(cx, cy, rad, 0, Math.PI * 2);
-          finalCtx.strokeStyle = i % 2 === 0
-            ? `rgba(244, 193, 90, ${((1 - p) * 0.4).toFixed(3)})`
-            : `rgba(0, 229, 255, ${((1 - p) * 0.34).toFixed(3)})`;
-          finalCtx.lineWidth = 1.8;
-          finalCtx.stroke();
-        }
+      function drawFinalFx(_dt) {
+        // Post-video screen is a pure blank black space
       }
 
       // =========================================================================
-      // Main Animation Loop
+      // Main GPU-Friendly Animation Loop
       // =========================================================================
+      function getGenerationStatus(ratio) {
+        if (phase === 'COUNTDOWN' || ratio >= 1) return 'SYNCHRONIZED';
+        if (ratio >= 0.78) return 'CRITICAL SURGE';
+        if (ratio >= 0.45) return 'HIGH LOAD';
+        if (ratio > 0.01) return 'RAMPING UP';
+        return 'STANDBY';
+      }
+
       function renderLoop(now) {
         const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
         lastFrame = now;
+        const nowSec = now / 1000;
 
         const lerpRate = (phase === 'COUNTDOWN' || phase === 'VIDEO' || phase === 'FINAL') ? 1 : Math.min(1, dt * 10);
         displayFreq += (targetFreq - displayFreq) * lerpRate;
         if (Math.abs(targetFreq - displayFreq) < 0.02) displayFreq = targetFreq;
 
+        const targetVolt = serverVoltage || Math.round((targetFreq / MAX_FREQ) * MAX_VOLT);
+        displayVoltage += (targetVolt - displayVoltage) * lerpRate;
+        if (Math.abs(targetVolt - displayVoltage) < 2) displayVoltage = targetVolt;
+
+        // Smooth counting animations for live numbers
+        animDevices += (users - animDevices) * Math.min(1, dt * 10);
+        animActive += (activeUsers - animActive) * Math.min(1, dt * 10);
+        animTaps += (totalTaps - animTaps) * Math.min(1, dt * 10);
+
+        const dispDevices = Math.abs(users - animDevices) < 0.3 ? users : Math.round(animDevices);
+        const dispActive = Math.abs(activeUsers - animActive) < 0.3 ? activeUsers : Math.round(animActive);
+        const dispTaps = Math.abs(totalTaps - animTaps) < 0.4 ? totalTaps : Math.round(animTaps);
+
         const ratio = Math.max(0, Math.min(1, displayFreq / MAX_FREQ));
         const pct = Math.round(ratio * 100);
-        const volt = Math.round(ratio * MAX_VOLT);
+        const kv = displayVoltage / 1000;
 
         document.documentElement.style.setProperty('--intensity', ratio.toFixed(2));
-        freqValue.textContent = displayFreq.toFixed(1);
-        freqBar.style.width = `${pct}%`;
-        syncPct.textContent = String(pct);
-        syncBar.style.width = `${pct}%`;
-        voltValue.textContent = volt.toLocaleString('en-US');
-        voltBar.style.width = `${pct}%`;
-
-        guardianStorm.classList.toggle('lit', activeUsers >= 1);
-        guardianPyre.classList.toggle('lit', ratio >= 0.3);
-        guardianIron.classList.toggle('lit', ratio >= 0.65);
-
         updateScoreIntensity(ratio);
 
-        if (phase === 'QR') {
-          phasePill.textContent = users > 0 ? 'AWAITING HOUSE TAPS' : 'SUMMONING GENERATORS';
-          phasePill.classList.remove('active');
-        } else if (phase === 'SYNCING') {
-          phasePill.textContent = 'THE WHEEL AWAKENS';
-          phasePill.classList.add('active');
-        }
+        // Update Page 1 & Page 2 Live Telemetry
+        scannerDeviceCount.textContent = String(dispDevices);
+        if (genCount) genCount.textContent = String(dispDevices);
+        if (activeGenCount) activeGenCount.textContent = String(dispActive);
+        if (tapCountEl) tapCountEl.textContent = String(dispTaps);
+        finalGenCount.textContent = String(users);
 
-        const nowSec = now / 1000;
-        drawMedievalRealmBg(displayFreq, nowSec);
-        if (phase === 'QR' || phase === 'SYNCING') {
-          drawGoldenWheel(displayFreq, dt, nowSec);
-          drawScope(displayFreq, dt);
-        } else if (phase === 'COUNTDOWN') {
-          drawCountdownFx(nowSec);
-        } else if (phase === 'FINAL') {
-          drawFinalFx(dt);
+        freqValue.textContent = displayFreq.toFixed(1);
+        if (syncPct) syncPct.textContent = `${pct}%`;
+        syncBarLabel.textContent = `${pct}%`;
+        syncBar.style.width = `${pct}%`;
+
+        voltKvValue.textContent = kv.toFixed(2);
+        voltRawLabel.textContent = `${Math.round(displayVoltage).toLocaleString('en-US')} V`;
+        voltBar.style.width = `${pct}%`;
+        voltPct.textContent = `${pct}%`;
+        voltPillarFill.style.height = `${pct}%`;
+        voltArcCircle.style.strokeDashoffset = String(ARC_CIRCUMFERENCE * (1 - ratio));
+
+        const statusLabel = getGenerationStatus(ratio);
+        if (genStatusText) genStatusText.textContent = statusLabel;
+        phasePill.textContent = phase === 'QR' ? 'AWAITING TAPS' : statusLabel;
+        statusBadge.classList.toggle('active', phase === 'SYNCING' || phase === 'COUNTDOWN');
+
+        // 4 Progressive Dragon Energy Stages (strictly driven by real frequency sync %)
+        let stageLabel = 'STAGE 1 · CALM';
+        if (pct >= 75) stageLabel = 'STAGE 4 · SURGE';
+        else if (pct >= 50) stageLabel = 'STAGE 3 · CHARGING';
+        else if (pct >= 25) stageLabel = 'STAGE 2 · AWAKENING';
+        dragonStageTag.textContent = stageLabel;
+        dragonStageTag.classList.toggle('high', pct >= 75);
+
+        // Draw Canvases
+        drawAmbient(ratio, dt, nowSec);
+        if (uiMode === 'SCANNER') {
+          drawQrRing(dt, nowSec);
+        } else if (phase === 'QR' || phase === 'SYNCING' || phase === 'COUNTDOWN') {
+          stepFrequencyTrend(displayFreq, dt);
+          drawFrequencyTrend(displayFreq);
+          drawWheelOverlay(ratio, dt, nowSec);
         }
+        stepClimaxTimeline(dt, nowSec);
+        drawExplosion(dt);
+        drawFinalFx(dt);
 
         requestAnimationFrame(renderLoop);
       }
       requestAnimationFrame(renderLoop);
 
       // =========================================================================
-      // Phase Transitions & Full-Screen Video Playback
+      // Threshold Reveal Sequence & Existing Video Asset Playback
       // =========================================================================
       function stopAndClearVideo() {
         if (blankTimer) {
@@ -1616,59 +3032,20 @@
           revealVideo.pause();
           revealVideo.removeAttribute('src');
           revealVideo.load();
-        } catch (_err) {}
+        } catch (_err) { }
         revealVideo.hidden = false;
         blankVideoPlaceholder.hidden = true;
-        unmuteBtn.hidden = true;
       }
 
       async function playLaunchVideo() {
-        stopAndClearVideo();
-        setPhaseClass('phase-video');
+        if (blankTimer) {
+          clearTimeout(blankTimer);
+          blankTimer = null;
+        }
         phase = 'VIDEO';
         setScoreMutedForVideo(true);
-
-        const info = await refreshMediaInfo();
-        if (!info || !info.hasVideo || !info.videoUrl) {
-          revealVideo.hidden = true;
-          blankVideoPlaceholder.hidden = false;
-          blankTimer = setTimeout(() => {
-            blankTimer = null;
-            if (ws && ws.readyState === WebSocket.OPEN) {
-              ws.send('VIDEO_ENDED');
-            } else {
-              enterFinalScreen();
-            }
-          }, 3200);
-          return;
-        }
-
-        if (!document.fullscreenElement && videoStage.requestFullscreen) {
-          videoStage.requestFullscreen().catch(() => {});
-        }
-
-        revealVideo.src = `${info.videoUrl}?t=${Date.now()}`;
-        revealVideo.muted = false;
-        revealVideo.currentTime = 0;
-
-        try {
-          await revealVideo.play();
-          unmuteBtn.hidden = true;
-        } catch (_err) {
-          revealVideo.muted = true;
-          unmuteBtn.hidden = false;
-          try {
-            await revealVideo.play();
-          } catch (_err2) {
-            if (ws && ws.readyState === WebSocket.OPEN) ws.send('VIDEO_ENDED');
-          }
-        }
+        startClimaxSequence();
       }
-
-      unmuteBtn.addEventListener('click', () => {
-        revealVideo.muted = false;
-        unmuteBtn.hidden = true;
-      });
 
       revealVideo.addEventListener('ended', () => {
         stopAndClearVideo();
@@ -1701,37 +3078,71 @@
         finalTime = 0;
         targetFreq = MAX_FREQ;
         displayFreq = MAX_FREQ;
+        serverVoltage = MAX_VOLT;
+        displayVoltage = MAX_VOLT;
         setScoreMutedForVideo(false);
         setPhaseClass('phase-final');
       }
 
       function updateCountdownDisplay(val) {
-        const nextVal = Math.max(1, Math.min(10, Number(val) || 10));
+        const nextVal = Math.max(0, Math.min(10, Number(val)));
+        const label = nextVal <= 0 ? 'IGNITION!' : String(nextVal);
         if (nextVal !== countdownVal || phase !== 'COUNTDOWN') {
           countdownVal = nextVal;
-          cdNumber.textContent = String(countdownVal);
+          cdNumber.textContent = label;
+          cdNumber.style.fontSize = nextVal <= 0 ? 'clamp(2.2rem, 5vw, 3.8rem)' : '';
+          if (cdCaption) {
+            cdCaption.textContent = nextVal <= 1
+              ? 'Wheel Reaching Maximum RPM — Stand Back!'
+              : 'Maximum Energy Reached · Ignition Imminent';
+          }
           cdNumber.classList.remove('pulse');
           void cdNumber.offsetWidth;
           cdNumber.classList.add('pulse');
-          playCountdownBrass(countdownVal);
+          playCountdownBrass(Math.max(1, nextVal));
         }
       }
 
       function applyState(s) {
-        if (typeof s.f === 'number') targetFreq = s.f;
         const nextUsers = Math.max(0, Number(s.u) || 0);
-        if (nextUsers !== users) {
-          users = nextUsers;
-          genCount.textContent = String(users);
-          finalGenCount.textContent = String(users);
-        }
         const nextActive = Math.max(0, Number(s.a) || 0);
-        if (nextActive !== activeUsers) {
-          activeUsers = nextActive;
-          activeGenCount.textContent = String(activeUsers);
+        const nextPhase = s.phase || 'QR';
+
+        if (typeof s.tc === 'number') {
+          if (s.tc > prevTotalTaps) {
+            const bursts = Math.min(4, Math.max(1, s.tc - prevTotalTaps));
+            spawnIncomingThunder(bursts);
+          }
+          totalTaps = Math.max(totalTaps, s.tc); // Monotonic: never decreases within a session
+          prevTotalTaps = totalTaps;
+        } else if (typeof s.f === 'number' && s.f > prevServerFreq + 0.01) {
+          spawnIncomingThunder(2);
         }
 
-        const nextPhase = s.phase || 'QR';
+        if (typeof s.tr === 'number') {
+          serverTapRate = Math.max(0, s.tr);
+        }
+
+        if (typeof s.f === 'number') {
+          if (s.f === 0 && nextPhase === 'QR') {
+            totalTaps = 0;
+            prevTotalTaps = 0;
+            serverTapRate = 0;
+            smoothTapRate = 0;
+          }
+          prevServerFreq = s.f;
+          targetFreq = s.f;
+        }
+
+        if (typeof s.v === 'number') {
+          serverVoltage = s.v;
+        } else {
+          serverVoltage = Math.round((targetFreq / MAX_FREQ) * MAX_VOLT);
+        }
+
+        users = nextUsers;
+        activeUsers = nextActive;
+
         if (nextPhase === 'COUNTDOWN') {
           updateCountdownDisplay(s.cd);
         }
@@ -1744,27 +3155,69 @@
           setScoreMutedForVideo(false);
           targetFreq = 0;
           displayFreq = 0;
+          prevServerFreq = 0;
+          serverVoltage = 0;
+          displayVoltage = 0;
+          totalTaps = 0;
+          prevTotalTaps = 0;
+          serverTapRate = 0;
+          smoothTapRate = 0;
+          revealTriggered = false;
+          climaxActive = false;
+          climaxTime = 0;
+          climaxState = 'IDLE';
+          body.classList.remove('climax-active', 'video-playing-full');
+          blackVoid.style.opacity = '0';
+          dragonLayer.style.opacity = '';
+          dragonLayer.style.transform = '';
+          dragonImg.style.opacity = '';
+          dragonImg.style.filter = '';
+          dragonEyes.style.opacity = '';
+          dragonEyes.style.filter = '';
+          handLeft.style.transform = '';
+          handRight.style.transform = '';
+          handLeft.style.opacity = '';
+          handRight.style.opacity = '';
+          wheelAssembly.style.transform = '';
+          wheelAssembly.style.filter = '';
+          wheelAssembly.style.opacity = '';
+          revealVideo.style.opacity = '0';
+          revealVideo.style.clipPath = 'circle(0% at 50% 50%)';
+          trendData.fill(0);
           setPhaseClass('phase-qr');
         } else if (phase === 'SYNCING') {
+          // NOTE: Per admin control spec, student tapping does NOT force exit from QR Scanner!
+          // The admin clicks "ENTER DASHBOARD" to reveal the Dragon Power Dashboard.
           stopAndClearVideo();
           setScoreMutedForVideo(false);
           setPhaseClass('phase-syncing');
         } else if (phase === 'COUNTDOWN') {
+          // Threshold reached — switch seamlessly into countdown over the dragon dashboard
+          enterDashboard();
           stopAndClearVideo();
           targetFreq = MAX_FREQ;
           displayFreq = MAX_FREQ;
+          serverVoltage = MAX_VOLT;
+          displayVoltage = MAX_VOLT;
           setPhaseClass('phase-countdown');
           updateCountdownDisplay(s.cd);
         } else if (phase === 'VIDEO') {
+          enterDashboard();
           playLaunchVideo();
         } else if (phase === 'FINAL') {
+          enterDashboard();
           enterFinalScreen();
         }
       }
 
       // =========================================================================
-      // WebSocket Client (?role=stage&reset=1 on refresh; auto-uses WSS on HTTPS)
+      // WebSocket Client (100% Existing Protocol — ?role=stage&reset=1 on refresh)
       // =========================================================================
+      function setWsOnline(isOnline) {
+        scannerWsDot.classList.toggle('offline', !isOnline);
+        dashWsDot.classList.toggle('offline', !isOnline);
+      }
+
       function connectWS() {
         if (reconnectTimer) {
           clearTimeout(reconnectTimer);
@@ -1775,15 +3228,12 @@
         isFirstConnect = false;
         ws = new WebSocket(`${proto}//${window.location.host}/?role=stage&reset=${resetFlag}`);
 
-        ws.addEventListener('open', () => {
-          wsDot.classList.remove('offline');
-          wsDot.classList.add('online');
-        });
+        ws.addEventListener('open', () => setWsOnline(true));
 
         ws.addEventListener('message', (event) => {
           const raw = event.data;
           if (raw === 'RESET') {
-            applyState({ phase: 'QR', f: 0, u: 0, a: 0 });
+            applyState({ phase: 'QR', f: 0, v: 0, u: 0, a: 0 });
             return;
           }
           if (raw === 'PLAY_VIDEO') {
@@ -1792,20 +3242,18 @@
           }
           if (raw && raw[0] === '{') {
             try {
-              const s = JSON.parse(raw);
-              applyState(s);
-            } catch (_err) {}
+              applyState(JSON.parse(raw));
+            } catch (_err) { }
           }
         });
 
         ws.addEventListener('close', () => {
-          wsDot.classList.remove('online');
-          wsDot.classList.add('offline');
+          setWsOnline(false);
           reconnectTimer = setTimeout(connectWS, 1200);
         });
 
         ws.addEventListener('error', () => {
-          try { ws.close(); } catch (_err) {}
+          try { ws.close(); } catch (_err) { }
         });
       }
 
@@ -1813,4 +3261,5 @@
     })();
   </script>
 </body>
+
 </html>
