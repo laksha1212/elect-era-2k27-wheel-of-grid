@@ -86,15 +86,17 @@ const EXPLICIT_PUBLIC_URL = (
   (process.env.FLY_APP_NAME ? `https://${process.env.FLY_APP_NAME}.fly.dev` : '')
 ).trim().replace(/\/+$/, '');
 
-const MAX_FREQ = 50.0;             // Target grid frequency (Hz)
+const BACKEND_MAX_FREQ = 50000;    // Internal backend target: 50 kHz (50,000 Hz) for 300+ students
+const MAX_FREQ = 50.0;             // Display target grid frequency (50.0 Hz scaled from 50 kHz)
 const MIN_FREQ = 0.0;              // Starting frequency (Hz)
 const MAX_VOLT = 11000;            // Target high-voltage bus (11,000 V / 11 kV)
 
 const MIN_TAP_INTERVAL_MS = 140;   // Per-session cooldown to prevent duplicate/bounced taps
 const BROADCAST_INTERVAL_MS = 100; // 10 Hz throttled broadcast — rock-solid for 300+ phones
 const TARGET_DURATION_SECONDS = 50; // Minimum 50s sustained ramp even with 300+ rapid tappers
-const MAX_FREQ_RATE_PER_SEC = MAX_FREQ / TARGET_DURATION_SECONDS; // 1.0 Hz/sec ceiling
-const COUNTDOWN_SECONDS = 10;      // Dramatic 10 -> 1 -> IGNITION! countdown once 50.0 Hz is reached
+const MAX_BACKEND_RATE_PER_SEC = BACKEND_MAX_FREQ / TARGET_DURATION_SECONDS; // 1,000 Hz/sec backend ceiling
+const MAX_FREQ_RATE_PER_SEC = MAX_FREQ / TARGET_DURATION_SECONDS; // 1.0 Hz/sec display ceiling
+const COUNTDOWN_SECONDS = 10;      // Full 10 -> 1 countdown once 50.0 Hz is reached
 const HEARTBEAT_MS = 25000;        // WebSocket ping interval to prune dead mobile sockets
 
 // Phases: 'QR' -> 'SYNCING' -> 'COUNTDOWN' -> 'VIDEO' -> 'FINAL'
@@ -373,9 +375,12 @@ let nextFallbackId = 1;
 let phase = 'QR';                  // 'QR' | 'SYNCING' | 'COUNTDOWN' | 'VIDEO' | 'FINAL'
 let buzzerUnlocked = false;        // Locked until admin clicks ENTER DASHBOARD on stage
 let generationStartedAt = null;    // Timestamp when first valid tap occurs after unlock
-let frequency = MIN_FREQ;
+let frequency = MIN_FREQ;          // Displayed frequency (0.0 -> 50.0 Hz)
+let backendFreq = 0;               // Internal backend frequency (0 -> 50,000 Hz / 50 kHz)
+let energyBuffer = 0;              // Reservoir distributing simultaneous crowd taps smoothly over >= 50s
 let countdown = COUNTDOWN_SECONDS;
 let countdownTimer = null;
+let countdownDelayTimer = null;
 let fastFillTimer = null;
 let fastFillActive = false;
 let countdownTriggeredForEpoch = false;
@@ -438,6 +443,10 @@ function getActiveGenerators() {
 }
 
 function clearCountdownTimer() {
+  if (countdownDelayTimer) {
+    clearTimeout(countdownDelayTimer);
+    countdownDelayTimer = null;
+  }
   if (countdownTimer) {
     clearInterval(countdownTimer);
     countdownTimer = null;
@@ -483,6 +492,7 @@ function startFastFillToThreshold() {
     }
     step += 1;
     frequency = step >= totalSteps ? MAX_FREQ : Math.min(MAX_FREQ, startFreq + stepGain * step);
+    backendFreq = Math.round((frequency / MAX_FREQ) * BACKEND_MAX_FREQ);
     dirtyState = true;
 
     if (frequency >= MAX_FREQ) {
@@ -579,29 +589,37 @@ function startAutomaticCountdown() {
   countdownTriggeredForEpoch = true;
 
   clearCountdownTimer();
-  phase = 'COUNTDOWN';
   frequency = MAX_FREQ;
-  countdown = COUNTDOWN_SECONDS;
   dirtyState = true;
-  broadcastState(true);
-  console.log(`[GRID SYNC] 50.0 Hz / ${MAX_VOLT} V LOCKED! Starting ${COUNTDOWN_SECONDS}s countdown...`);
+  broadcastState(true); // Show 50.0 Hz / 11,000 V / 100% locked first
+  console.log(`[GRID SYNC] 50.0 Hz / ${MAX_VOLT} V LOCKED! Waiting 1s before starting ${COUNTDOWN_SECONDS}s countdown...`);
 
-  countdownTimer = setInterval(() => {
-    if (phase !== 'COUNTDOWN') {
-      clearCountdownTimer();
-      return;
-    }
-    countdown -= 1;
+  countdownDelayTimer = setTimeout(() => {
+    countdownDelayTimer = null;
+    phase = 'COUNTDOWN';
+    frequency = MAX_FREQ;
+    countdown = COUNTDOWN_SECONDS;
     dirtyState = true;
-
-    if (countdown <= 0) {
-      countdown = 0;
-      clearCountdownTimer();
-      startAutomaticVideoReveal();
-      return;
-    }
-
     broadcastState(true);
+    console.log(`[GRID SYNC] Starting ${COUNTDOWN_SECONDS}s countdown...`);
+
+    countdownTimer = setInterval(() => {
+      if (phase !== 'COUNTDOWN') {
+        clearCountdownTimer();
+        return;
+      }
+      countdown -= 1;
+      dirtyState = true;
+
+      if (countdown <= 0) {
+        countdown = 0;
+        clearCountdownTimer();
+        startAutomaticVideoReveal();
+        return;
+      }
+
+      broadcastState(true);
+    }, 1000);
   }, 1000);
 }
 
@@ -640,6 +658,8 @@ function resetGridForStageRefresh(triggerSocket = null) {
   buzzerUnlocked = false;
   generationStartedAt = null;
   frequency = MIN_FREQ;
+  backendFreq = 0;
+  energyBuffer = 0;
   countdown = COUNTDOWN_SECONDS;
   countdownTriggeredForEpoch = false;
   videoTriggeredForEpoch = false;
@@ -690,13 +710,25 @@ function findActiveSessionSocket(sessionId, excludeSocket) {
 }
 
 const broadcastTimer = setInterval(() => {
-  // Natural generator damping during pauses creates real pulsating peaks & valleys
-  if (phase === 'SYNCING' && frequency > MIN_FREQ && frequency < MAX_FREQ) {
+  // Smooth energy-bucket drain: distributes 300+ simultaneous taps smoothly over a MINIMUM 50s duration
+  // Max climb strictly capped at 100 backend Hz per 100ms tick (1.0 display Hz/sec = 50.0s min total)
+  if (phase === 'SYNCING' && !fastFillActive && !countdownTriggeredForEpoch && backendFreq < BACKEND_MAX_FREQ) {
     const now = Date.now();
-    const idleMs = now - lastAnyTapAt;
-    if (idleMs > 380) {
-      const droop = (0.06 + 0.14 * (frequency / MAX_FREQ));
-      frequency = Math.max(MIN_FREQ, frequency - droop);
+    const maxTickStep = BACKEND_MAX_FREQ / (TARGET_DURATION_SECONDS * (1000 / BROADCAST_INTERVAL_MS)); // 100 Hz/tick
+    if (energyBuffer > 0) {
+      const drained = Math.min(energyBuffer, maxTickStep);
+      energyBuffer -= drained;
+      backendFreq = Math.min(BACKEND_MAX_FREQ, backendFreq + drained);
+      frequency = Number(((backendFreq / BACKEND_MAX_FREQ) * MAX_FREQ).toFixed(2));
+      dirtyState = true;
+      if (backendFreq >= BACKEND_MAX_FREQ) {
+        energyBuffer = 0;
+        startAutomaticCountdown();
+      }
+    } else if (now - lastAnyTapAt > 1200 && backendFreq > 0) {
+      // Very gentle settling only after prolonged silence (zero erratic fluctuations)
+      backendFreq = Math.max(0, backendFreq - 18);
+      frequency = Number(((backendFreq / BACKEND_MAX_FREQ) * MAX_FREQ).toFixed(2));
       dirtyState = true;
     }
   }
@@ -824,20 +856,14 @@ wss.on('connection', (ws, req) => {
         phase = 'SYNCING';
       }
 
+      // Deposit tap energy into smooth reservoir (never jumps frequency instantaneously!)
       const gain = getTapGain(getConnectedGenerators());
-      // Boost slightly during intense bursts, damped naturally on pauses & still capped at ~50s total
-      const tapRateNow = getInstantTapRate(now);
-      const burstFactor = Math.min(1.6, 0.9 + Math.min(1.0, tapRateNow / 12) * 0.7);
-      const elapsedSec = Math.max(0, (now - generationStartedAt) / 1000);
-      const maxAllowedFreq = Math.min(MAX_FREQ, Math.max(0.8, elapsedSec * MAX_FREQ_RATE_PER_SEC));
-      if (frequency < maxAllowedFreq) {
-        frequency = Math.min(MAX_FREQ, maxAllowedFreq, frequency + gain * burstFactor);
-      }
+      const tapUnits = gain * 1000; // 1.0 display Hz == 1,000 backend Hz
+      const maxRemaining = Math.max(0, BACKEND_MAX_FREQ - backendFreq);
+      energyBuffer = Math.min(maxRemaining, energyBuffer + tapUnits);
       dirtyState = true;
 
-      if (frequency >= MAX_FREQ) {
-        startAutomaticCountdown();
-      } else if (!wasActive) {
+      if (!wasActive) {
         broadcastState(true);
       }
       return;
