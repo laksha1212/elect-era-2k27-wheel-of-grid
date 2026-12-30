@@ -1682,7 +1682,7 @@
     <header class="dash-header">
       <div class="dash-brand">
         <h1 class="dash-title fantasy-font">ELECT-ERA 2K27</h1>
-        <div class="dash-sub fantasy-font">Game of Wheel · Live Audience Power Generation</div>
+        <div class="dash-sub fantasy-font">Lets the Wheel Reveal the Logo · Live Audience Power Generation</div>
       </div>
 
       <div class="dash-header-right">
@@ -3653,13 +3653,6 @@
 
         if (nextPhase === 'COUNTDOWN') {
           updateCountdownDisplay(s.cd);
-        }
-
-        // Start countdown audio immediately when 50.0 Hz locks (during the 1s gap before "10" appears!)
-        if (typeof s.f === 'number' && s.f >= MAX_FREQ && nextPhase === 'SYNCING' && !countdownAudioStarted) {
-          stopWheelRotationAudio();
-          setScoreMutedForVideo(true);
-          startCountdownAudio();
         }
 
         if (nextPhase === phase) return;
